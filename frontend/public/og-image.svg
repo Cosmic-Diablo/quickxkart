@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-label="QuickXKart — Premium Indian Fashion">
+  <defs>
+    <radialGradient id="hero" cx="60%" cy="50%" r="65%">
+      <stop offset="0%" stop-color="#d4006a" stop-opacity="0.6"/>
+      <stop offset="55%" stop-color="#0b1d6e" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#05061a"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#e8b84b"/>
+      <stop offset="100%" stop-color="#c8963e"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#hero)"/>
+  <g opacity="0.18" stroke="#ffffff" stroke-width="1" fill="none">
+    <path d="M0 530 Q300 480 600 530 T1200 530"/>
+    <path d="M0 560 Q300 510 600 560 T1200 560"/>
+    <path d="M0 590 Q300 540 600 590 T1200 590"/>
+  </g>
+  <text x="80" y="180" font-family="Bebas Neue, Impact, sans-serif" font-size="38" letter-spacing="14" fill="url(#gold)">FESTIVE DROP · 2026</text>
+  <text x="80" y="350" font-family="Bebas Neue, Impact, sans-serif" font-size="160" font-weight="700" fill="#ffffff" letter-spacing="2">WEAR THE</text>
+  <text x="80" y="500" font-family="Bebas Neue, Impact, sans-serif" font-size="160" font-weight="700" fill="#ffffff" letter-spacing="2">STATEMENT</text>
+  <text x="80" y="570" font-family="DM Sans, system-ui, sans-serif" font-size="26" fill="#a8b3d8">QuickXKart · Premium Indian Fashion · quickxkart.com</text>
+</svg>

@@ -1,0 +1,34 @@
+{
+  "name": "QuickXKart — Premium Indian Fashion",
+  "short_name": "QuickXKart",
+  "description": "Premium Indian fashion delivered across India. Ethnic, western & fusion with COD, free returns, and same-day dispatch.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#05061A",
+  "theme_color": "#05061A",
+  "lang": "en-IN",
+  "dir": "ltr",
+  "categories": ["shopping", "lifestyle"],
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/apple-touch-icon.svg",
+      "sizes": "180x180",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    { "name": "Women", "url": "/category/women" },
+    { "name": "Men", "url": "/category/men" },
+    { "name": "Sale", "url": "/category/sale" },
+    { "name": "Cart", "url": "/cart" }
+  ]
+}

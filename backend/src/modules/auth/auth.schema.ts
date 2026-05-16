@@ -1,0 +1,58 @@
+import { z } from 'zod';
+
+const passwordPolicy = z
+  .string()
+  .min(8, 'Password must be at least 8 characters')
+  .max(128, 'Password must not exceed 128 characters')
+  .regex(
+    /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
+    'Password must contain at least one lowercase letter, one uppercase letter, and one number',
+  );
+
+const emailField = z.string().email('Invalid email address').toLowerCase().trim();
+const otpField = z.string().regex(/^\d{6}$/, 'OTP must be 6 digits');
+
+export const registerSchema = z.object({
+  email: emailField,
+  password: passwordPolicy,
+  name: z
+    .string()
+    .min(2, 'Name must be at least 2 characters')
+    .max(100, 'Name must not exceed 100 characters')
+    .trim(),
+  phone: z
+    .string()
+    .regex(/^[6-9]\d{9}$/, 'Invalid Indian mobile number')
+    .optional(),
+});
+
+export const loginSchema = z.object({
+  email: emailField,
+  password: z.string().min(1, 'Password is required'),
+});
+
+export const verifyEmailSchema = z.object({
+  email: emailField,
+  otp: otpField,
+});
+
+export const resendVerificationSchema = z.object({
+  email: emailField,
+});
+
+export const forgotPasswordSchema = z.object({
+  email: emailField,
+});
+
+export const resetPasswordSchema = z.object({
+  email: emailField,
+  otp: otpField,
+  newPassword: passwordPolicy,
+});
+
+export type RegisterInput = z.infer<typeof registerSchema>;
+export type LoginInput = z.infer<typeof loginSchema>;
+export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
+export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>;
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;

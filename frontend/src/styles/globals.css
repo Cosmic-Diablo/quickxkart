@@ -1,0 +1,390 @@
+/* ============================================================================
+ * QuickXKart — Global Styles
+ * Tailwind v4 CSS-first config — design tokens are Tailwind theme values too.
+ * Festive Futurism: navy + magenta + gold, glass-morphism, editorial typography.
+ * ============================================================================ */
+
+@import 'tailwindcss';
+
+/* --- 1. Theme tokens (consumed by Tailwind v4 utilities) ------------------- */
+@theme {
+  /* Brand */
+  --color-brand-navy: #0b1d6e;
+  --color-brand-navy-light: #1a2d8e;
+  --color-brand-magenta: #d4006a;
+  --color-brand-magenta-light: #ff2d87;
+  --color-brand-magenta-dark: #a30050;
+
+  /* Gold (festive accent) */
+  --color-gold: #c8963e;
+  --color-gold-light: #e8b84b;
+  --color-gold-dark: #9c7028;
+
+  /* Backgrounds */
+  --color-bg-deep: #05061a;
+  --color-bg-mid: #0d1235;
+  --color-bg-surface: #121a45;
+  --color-bg-light: #f4f0ff;
+  --color-bg-subtle: #f9f7ff;
+
+  /* Glass */
+  --color-glass: rgba(255, 255, 255, 0.04);
+  --color-glass-strong: rgba(255, 255, 255, 0.08);
+  --color-glass-border: rgba(255, 255, 255, 0.1);
+  --color-glass-border-strong: rgba(255, 255, 255, 0.18);
+
+  /* Text */
+  --color-text-primary: #ffffff;
+  --color-text-secondary: #a8b3d8;
+  --color-text-muted: #5c6a96;
+  --color-text-dark: #0b1d6e;
+  --color-text-dark-muted: #4a5578;
+
+  /* Semantic */
+  --color-success: #22c55e;
+  --color-warning: #f59e0b;
+  --color-error: #ef4444;
+  --color-info: #3b82f6;
+
+  /* Type scale */
+  --font-display: 'Bebas Neue', 'Impact', sans-serif;
+  --font-editorial: 'Playfair Display', 'Georgia', serif;
+  --font-body: 'DM Sans', 'Inter', system-ui, sans-serif;
+  --font-label: 'DM Mono', 'JetBrains Mono', monospace;
+
+  --text-hero: clamp(72px, 12vw, 160px);
+  --text-display: clamp(40px, 6vw, 80px);
+  --text-h1: clamp(28px, 4vw, 52px);
+  --text-h2: clamp(22px, 3vw, 38px);
+  --text-h3: clamp(18px, 2.5vw, 28px);
+  --text-body-lg: 18px;
+  --text-body-md: 16px;
+  --text-body-sm: 14px;
+  --text-label: 12px;
+  --text-micro: 10px;
+
+  /* Spacing */
+  --spacing-base: 4px;
+  --spacing-section: 120px;
+
+  /* Radii */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 20px;
+  --radius-2xl: 28px;
+  --radius-pill: 9999px;
+
+  /* Layout */
+  --max-width-content: 1440px;
+  --max-width-text: 720px;
+  --grid-gap: 24px;
+
+  /* Easing */
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-fluid: cubic-bezier(0.3, 0, 0.3, 1);
+  --ease-snappy: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Shadows */
+  --shadow-glass:
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 24px 48px -12px rgba(0, 0, 0, 0.5),
+    0 0 60px -20px rgba(212, 0, 106, 0.08);
+  --shadow-glass-hover:
+    0 0 0 1px rgba(255, 255, 255, 0.12),
+    0 32px 64px -12px rgba(0, 0, 0, 0.6),
+    0 0 80px -20px rgba(212, 0, 106, 0.18);
+  --shadow-magenta-glow: 0 0 40px rgba(212, 0, 106, 0.35);
+  --shadow-gold-glow: 0 0 32px rgba(200, 150, 62, 0.4);
+}
+
+/* --- 2. Gradients (referenced by utilities) -------------------------------- */
+@theme {
+  --gradient-brand: linear-gradient(135deg, #0b1d6e 0%, #d4006a 100%);
+  --gradient-gold: linear-gradient(135deg, #c8963e 0%, #e8b84b 100%);
+  --gradient-hero: radial-gradient(
+    ellipse at 60% 50%,
+    rgba(212, 0, 106, 0.3) 0%,
+    rgba(11, 29, 110, 0.8) 60%,
+    #05061a 100%
+  );
+  --gradient-glass: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.08) 0%,
+    rgba(255, 255, 255, 0.02) 100%
+  );
+  --gradient-curtain: linear-gradient(180deg, #d4006a 0%, #0b1d6e 100%);
+}
+
+/* --- 3. Base reset --------------------------------------------------------- */
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    background: var(--color-bg-deep);
+    color: var(--color-text-primary);
+    color-scheme: dark;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100svh;
+    font-family: var(--font-body);
+    font-size: var(--text-body-md);
+    line-height: 1.55;
+    background: var(--color-bg-deep);
+    overflow-x: hidden;
+  }
+
+  /* Lenis hijacks scroll — prevent native scrollbar jump */
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+  .lenis.lenis-smooth [data-lenis-prevent] {
+    overscroll-behavior: contain;
+  }
+  .lenis.lenis-stopped {
+    overflow: hidden;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    margin: 0;
+    font-family: var(--font-editorial);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0;
+    color: inherit;
+  }
+
+  img, video, canvas, svg {
+    display: block;
+    max-width: 100%;
+  }
+
+  input, select, textarea {
+    font-family: inherit;
+    color: inherit;
+  }
+
+  ::selection {
+    background: var(--color-brand-magenta);
+    color: #fff;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-magenta);
+    outline-offset: 3px;
+    border-radius: var(--radius-sm);
+  }
+
+  /* Scrollbar — only visible when Lenis is disabled (e.g. reduced-motion) */
+  ::-webkit-scrollbar {
+    width: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--color-bg-deep);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-brand-magenta);
+    border-radius: var(--radius-pill);
+  }
+}
+
+/* --- 4. Component recipes -------------------------------------------------- */
+@layer components {
+  /* Glass card — AURA-style frosted surface */
+  .glass-card {
+    background: var(--color-glass);
+    border: 1px solid var(--color-glass-border);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    box-shadow: var(--shadow-glass);
+    border-radius: var(--radius-lg);
+    transition: box-shadow 400ms var(--ease-fluid),
+      border-color 400ms var(--ease-fluid),
+      transform 400ms var(--ease-fluid);
+  }
+
+  .glass-card-strong {
+    background: var(--color-glass-strong);
+    border-color: var(--color-glass-border-strong);
+  }
+
+  /* Premium card — gradient-bordered shell */
+  .premium-card {
+    position: relative;
+    background: linear-gradient(
+      135deg,
+      rgba(212, 0, 106, 0.35),
+      rgba(11, 29, 110, 0.35)
+    );
+    padding: 1px;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+
+  .premium-card-inner {
+    background: var(--color-bg-mid);
+    border-radius: calc(var(--radius-lg) - 1px);
+    height: 100%;
+    width: 100%;
+  }
+
+  /* Editorial display heading */
+  .text-hero-display {
+    font-family: var(--font-display);
+    font-size: var(--text-hero);
+    line-height: 0.92;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+  }
+
+  /* Mono label */
+  .text-label-mono {
+    font-family: var(--font-label);
+    font-size: var(--text-label);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  /* Container — content max-width with generous gutters */
+  .container-q {
+    width: 100%;
+    max-width: var(--max-width-content);
+    margin-inline: auto;
+    padding-inline: clamp(16px, 4vw, 64px);
+  }
+
+  /* Section spacing helper */
+  .section-q {
+    padding-block: clamp(64px, 12vw, var(--spacing-section));
+  }
+
+  /* Magnetic-button base — host element for GSAP transform */
+  .magnetic-host {
+    display: inline-block;
+    will-change: transform;
+  }
+
+  /* Gradient text — brand */
+  .text-gradient-brand {
+    background: var(--gradient-brand);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .text-gradient-gold {
+    background: var(--gradient-gold);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Hero radial spotlight (used as section bg behind canvas) */
+  .bg-hero-radial {
+    background: var(--gradient-hero);
+  }
+
+  /* Skeleton shimmer */
+  .skeleton-shimmer {
+    background:
+      linear-gradient(
+        100deg,
+        rgba(255, 255, 255, 0.04) 30%,
+        rgba(255, 255, 255, 0.12) 50%,
+        rgba(255, 255, 255, 0.04) 70%
+      );
+    background-size: 200% 100%;
+    animation: shimmer 1.6s infinite linear;
+    border-radius: var(--radius-md);
+  }
+
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  /* Marquee strip — infinite horizontal */
+  .marquee-track {
+    display: flex;
+    gap: 3rem;
+    animation: marquee 28s linear infinite;
+    white-space: nowrap;
+    will-change: transform;
+  }
+  .marquee-track:hover {
+    animation-play-state: paused;
+  }
+
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+}
+
+/* --- 5. Reduced motion: kill animations & smooth scroll -------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .marquee-track,
+  .skeleton-shimmer {
+    animation: none !important;
+  }
+}
+
+/* --- 6. Utility extras ----------------------------------------------------- */
+@layer utilities {
+  .text-balance { text-wrap: balance; }
+  .text-pretty { text-wrap: pretty; }
+
+  .gpu-accel {
+    transform: translateZ(0);
+    will-change: transform;
+    backface-visibility: hidden;
+  }
+
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { scrollbar-width: none; }
+
+  /* Hide cursor on all elements when CustomCursor is active (desktop-only) */
+  @media (pointer: fine) {
+    .cursor-none-q,
+    .cursor-none-q * {
+      cursor: none !important;
+    }
+  }
+}

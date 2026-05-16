@@ -1,0 +1,136 @@
+import type { Request, Response } from 'express';
+import { prisma } from '../../config/db.js';
+import { AppError } from '../../middleware/errorHandler.js';
+import { buildPaginationMeta } from '../../utils/pagination.js';
+import { adminUpdateOrderStatus } from '../orders/order.service.js';
+import { getDashboardStats } from './admin.dashboard.service.js';
+import { listUsers as listUsersService, updateUserRole as updateUserRoleService } from './admin.users.service.js';
+import type { OrderStatus, Prisma, Role } from '@prisma/client';
+import { z } from 'zod';
+
+// ── GET /admin/orders ───────────────────────────────────────────────────────
+
+export async function listAllOrders(req: Request, res: Response) {
+  const page = req.query['page'] ? Number(req.query['page']) : 1;
+  const limit = req.query['limit'] ? Number(req.query['limit']) : 20;
+  const status = req.query['status'] as string | undefined;
+  const skip = (page - 1) * limit;
+
+  const where: Prisma.OrderWhereInput = status
+    ? { status: status as OrderStatus }
+    : {};
+
+  const [orders, total] = await Promise.all([
+    prisma.order.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: { createdAt: 'desc' },
+      include: {
+        user: { select: { id: true, email: true, name: true } },
+        items: { select: { productName: true, quantity: true, total: true } },
+        _count: { select: { items: true } },
+      },
+    }),
+    prisma.order.count({ where }),
+  ]);
+
+  res.json({
+    success: true,
+    data: orders,
+    pagination: buildPaginationMeta(total, page, limit),
+  });
+}
+
+// ── PATCH /admin/orders/:id/status ──────────────────────────────────────────
+
+const updateOrderStatusSchema = z.object({
+  status: z.enum([
+    'PENDING',
+    'CONFIRMED',
+    'PROCESSING',
+    'SHIPPED',
+    'DELIVERED',
+    'CANCELLED',
+    'REFUNDED',
+  ]),
+  notes: z.string().max(500).optional().nullable(),
+  trackingNumber: z.string().max(120).optional().nullable(),
+  trackingUrl: z.string().url().max(500).optional().nullable(),
+  cancellationReason: z.string().max(500).optional().nullable(),
+});
+
+export async function updateOrderStatus(req: Request, res: Response) {
+  if (!req.user) throw new AppError(401, 'UNAUTHORIZED', 'Authentication required');
+  const orderId = Number(req.params['id']);
+  if (!Number.isInteger(orderId) || orderId <= 0) {
+    throw new AppError(400, 'INVALID_REQUEST', 'Invalid order id');
+  }
+  const parsed = updateOrderStatusSchema.parse(req.body);
+
+  const updated = await adminUpdateOrderStatus(
+    orderId,
+    parsed.status,
+    req.user.id,
+    {
+      notes: parsed.notes ?? null,
+      extras: {
+        trackingNumber: parsed.trackingNumber ?? null,
+        trackingUrl: parsed.trackingUrl ?? null,
+        cancellationReason: parsed.cancellationReason ?? null,
+      },
+    },
+  );
+
+  res.json({ success: true, data: updated });
+}
+
+// ── GET /admin/dashboard/stats ──────────────────────────────────────────────
+
+export async function dashboardStats(_req: Request, res: Response) {
+  const stats = await getDashboardStats();
+  res.json({ success: true, data: stats });
+}
+
+// ── GET /admin/users ────────────────────────────────────────────────────────
+
+export async function listUsers(req: Request, res: Response) {
+  const role = req.query['role'] as Role | undefined;
+  const q = (req.query['q'] as string | undefined) ?? undefined;
+  const page = Number(req.query['page'] ?? 1);
+  const limit = Number(req.query['limit'] ?? 20);
+  const result = await listUsersService({ role, q }, page, limit);
+  res.json({ success: true, data: result.users, pagination: result.pagination });
+}
+
+const updateRoleSchema = z.object({ role: z.enum(['CUSTOMER', 'ADMIN']) });
+
+export async function updateUserRole(req: Request, res: Response) {
+  if (!req.user) throw new AppError(401, 'UNAUTHORIZED', 'Authentication required');
+  const targetId = Number(req.params['id']);
+  if (!Number.isInteger(targetId) || targetId <= 0) {
+    throw new AppError(400, 'INVALID_REQUEST', 'Invalid user id');
+  }
+  const parsed = updateRoleSchema.parse(req.body);
+  const user = await updateUserRoleService(req.user.id, targetId, parsed.role);
+  res.json({ success: true, data: user });
+}
+
+// ── GET /admin/products/low-stock ───────────────────────────────────────────
+
+export async function getLowStockProducts(req: Request, res: Response) {
+  const threshold = req.query['threshold'] ? Number(req.query['threshold']) : 10;
+
+  const variants = await prisma.productVariant.findMany({
+    where: {
+      stock: { lt: threshold },
+      status: { not: 'DISCONTINUED' },
+    },
+    orderBy: { stock: 'asc' },
+    include: {
+      product: { select: { id: true, name: true, slug: true } },
+    },
+  });
+
+  res.json({ success: true, data: variants });
+}

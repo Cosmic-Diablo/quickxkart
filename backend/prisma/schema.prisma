@@ -1,0 +1,519 @@
+generator client {
+  provider = "prisma-client-js"
+  engineType = "library"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+// ── Users & Auth ──────────────────────────────────────────────────────────────
+
+model User {
+  id           Int       @id @default(autoincrement())
+  email        String    @unique
+  passwordHash String?
+  name         String
+  phone        String?
+  role         Role      @default(CUSTOMER)
+  isVerified   Boolean   @default(false)
+  isDeleted    Boolean   @default(false)
+  deletedAt    DateTime?
+
+  failedLoginAttempts    Int       @default(0)
+  lockedUntil            DateTime?
+  emailVerifyOtp         String?
+  emailVerifyOtpExpiry   DateTime?
+  resetPasswordOtp       String?
+  resetPasswordOtpExpiry DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  refreshTokens   RefreshToken[]
+  addresses       Address[]
+  orders          Order[]
+  cart            CartItem[]
+  reviews         Review[]
+  wishlistItems   WishlistItem[]
+  couponUsages    CouponUsage[]
+  importJobs      ImportJob[]
+  statusHistories OrderStatusHistory[]
+
+  @@index([email])
+  @@index([isDeleted])
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+
+model RefreshToken {
+  id        Int      @id @default(autoincrement())
+  tokenHash String   @unique
+  userId    Int
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  revoked   Boolean  @default(false)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Address {
+  id        Int         @id @default(autoincrement())
+  userId    Int
+  label     String?
+  type      AddressType @default(HOME)
+  fullName  String
+  phone     String
+  line1     String
+  line2     String?
+  city      String
+  state     String
+  pincode   String
+  isDefault Boolean     @default(false)
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders Order[]
+
+  @@index([userId])
+}
+
+enum AddressType {
+  HOME
+  OFFICE
+  OTHER
+}
+
+// ── Catalog ───────────────────────────────────────────────────────────────────
+
+model Category {
+  id          Int     @id @default(autoincrement())
+  name        String
+  slug        String  @unique
+  parentId    Int?
+  description String? @db.Text
+  imageUrl    String?
+  isActive    Boolean @default(true)
+  sortOrder   Int     @default(0)
+
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children Category[] @relation("CategoryTree")
+  products Product[]
+  coupons  Coupon[]   @relation("CouponCategories")
+
+  @@index([slug])
+  @@index([parentId])
+}
+
+model Product {
+  id               Int       @id @default(autoincrement())
+  slug             String    @unique
+  name             String
+  description      String    @db.Text
+  brand            String?
+  categoryId       Int
+  basePrice        Int
+  discountedPrice  Int?
+  gstRate          GstRate   @default(RATE_12)
+  gender           Gender    @default(UNISEX)
+  material         String?
+  fabric           String?
+  careInstructions String?   @db.Text
+  tags             String?
+  isActive         Boolean   @default(true)
+  isFeatured       Boolean   @default(false)
+  isDeleted        Boolean   @default(false)
+  deletedAt        DateTime?
+
+  averageRating Float @default(0)
+  reviewCount   Int   @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  category      Category         @relation(fields: [categoryId], references: [id])
+  variants      ProductVariant[]
+  images        ProductImage[]
+  cartItems     CartItem[]
+  orderItems    OrderItem[]
+  reviews       Review[]
+  wishlistItems WishlistItem[]
+  importItems   ImportJobItem[]
+  // FULLTEXT index applied via migration SQL on (name, description, brand, tags)
+
+  @@index([slug])
+  @@index([categoryId])
+  @@index([isActive, isDeleted])
+  @@index([isFeatured])
+}
+
+enum GstRate {
+  RATE_5
+  RATE_12
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  UNISEX
+  KIDS
+}
+
+model ProductVariant {
+  id              Int           @id @default(autoincrement())
+  productId       Int
+  sku             String        @unique
+  size            Size
+  color           String
+  colorHex        String?
+  stock           Int           @default(0)
+  status          VariantStatus @default(ACTIVE)
+  weight          Float?
+  additionalPrice Int           @default(0)
+
+  product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+
+  @@index([productId])
+  @@index([sku])
+  @@index([status])
+}
+
+enum Size {
+  XS
+  S
+  M
+  L
+  XL
+  XXL
+  XXXL
+  FREE_SIZE
+}
+
+enum VariantStatus {
+  ACTIVE
+  OUT_OF_STOCK
+  DISCONTINUED
+}
+
+model ProductImage {
+  id           Int     @id @default(autoincrement())
+  productId    Int
+  cloudinaryId String
+  url          String
+  altText      String?
+  sortOrder    Int     @default(0)
+  isPrimary    Boolean @default(false)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+}
+
+// ── Cart ─────────────────────────────────────────────────────────────────────
+
+model CartItem {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  productId Int
+  variantId Int
+  quantity  Int      @default(1)
+  addedAt   DateTime @default(now())
+
+  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product        @relation(fields: [productId], references: [id])
+  variant ProductVariant @relation(fields: [variantId], references: [id])
+
+  @@unique([userId, variantId])
+  @@index([userId])
+}
+
+// ── Orders ───────────────────────────────────────────────────────────────────
+
+model Order {
+  id             Int           @id @default(autoincrement())
+  userId         Int
+  addressId      Int
+  status         OrderStatus   @default(PENDING)
+  subtotal       Int
+  gstAmount      Int
+  discountAmount Int           @default(0)
+  shippingAmount Int           @default(0)
+  total          Int
+  paymentStatus  PaymentStatus @default(PENDING)
+  paymentRef     String?
+  notes          String?       @db.Text
+
+  paymentProvider   PaymentProvider?
+  razorpayOrderId   String?          @unique
+  razorpayPaymentId String?
+  razorpaySignature String?
+
+  couponId       Int?
+  couponCode     String?
+  couponDiscount Int     @default(0)
+
+  trackingNumber     String?
+  trackingUrl        String?
+  shippedAt          DateTime?
+  deliveredAt        DateTime?
+  cancelledAt        DateTime?
+  cancellationReason String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user          User                 @relation(fields: [userId], references: [id])
+  address       Address              @relation(fields: [addressId], references: [id])
+  coupon        Coupon?              @relation(fields: [couponId], references: [id])
+  items         OrderItem[]
+  payments      Payment[]
+  statusHistory OrderStatusHistory[]
+  couponUsage   CouponUsage?
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+  @@index([couponId])
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum PaymentProvider {
+  RAZORPAY
+  COD
+}
+
+model OrderItem {
+  id          Int    @id @default(autoincrement())
+  orderId     Int
+  productId   Int
+  variantId   Int
+  productName String
+  variantSku  String
+  size        String
+  color       String
+  quantity    Int
+  unitPrice   Int
+  gstRate     Int
+  gstAmount   Int
+  total       Int
+
+  order   Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product        @relation(fields: [productId], references: [id])
+  variant ProductVariant @relation(fields: [variantId], references: [id])
+  review  Review?
+
+  @@index([orderId])
+}
+
+model OrderStatusHistory {
+  id          Int          @id @default(autoincrement())
+  orderId     Int
+  fromStatus  OrderStatus?
+  toStatus    OrderStatus
+  changedById Int?
+  notes       String?      @db.Text
+  createdAt   DateTime     @default(now())
+
+  order     Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  changedBy User? @relation(fields: [changedById], references: [id])
+
+  @@index([orderId])
+}
+
+model Payment {
+  id                Int             @id @default(autoincrement())
+  orderId           Int
+  provider          PaymentProvider
+  providerOrderId   String?
+  providerPaymentId String?
+  signature         String?
+  amountPaise       Int
+  status            PaymentStatus   @default(PENDING)
+  webhookEventId    String?         @unique
+  rawPayload        Json?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([providerPaymentId])
+  @@index([status])
+}
+
+// ── Reviews ──────────────────────────────────────────────────────────────────
+
+model Review {
+  id          Int          @id @default(autoincrement())
+  productId   Int
+  userId      Int
+  orderItemId Int          @unique
+  rating      Int
+  title       String?
+  comment     String?      @db.Text
+  status      ReviewStatus @default(PENDING)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  product   Product       @relation(fields: [productId], references: [id])
+  user      User          @relation(fields: [userId], references: [id])
+  orderItem OrderItem     @relation(fields: [orderItemId], references: [id])
+  images    ReviewImage[]
+
+  @@unique([userId, productId])
+  @@index([productId])
+  @@index([status])
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model ReviewImage {
+  id           Int    @id @default(autoincrement())
+  reviewId     Int
+  cloudinaryId String
+  url          String
+
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+
+  @@index([reviewId])
+}
+
+// ── Coupons ──────────────────────────────────────────────────────────────────
+
+model Coupon {
+  id            Int        @id @default(autoincrement())
+  code          String     @unique
+  type          CouponType
+  value         Int
+  minOrderValue Int        @default(0)
+  maxDiscount   Int?
+  usageLimit    Int?
+  perUserLimit  Int        @default(1)
+  usageCount    Int        @default(0)
+  validFrom     DateTime
+  validUntil    DateTime
+  isActive      Boolean    @default(true)
+  description   String?    @db.Text
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  categories Category[]    @relation("CouponCategories")
+  usages     CouponUsage[]
+  orders     Order[]
+
+  @@index([code])
+  @@index([isActive])
+}
+
+enum CouponType {
+  PERCENTAGE
+  FLAT
+  FREE_SHIPPING
+}
+
+model CouponUsage {
+  id              Int      @id @default(autoincrement())
+  couponId        Int
+  userId          Int
+  orderId         Int      @unique
+  discountApplied Int
+  createdAt       DateTime @default(now())
+
+  coupon Coupon @relation(fields: [couponId], references: [id])
+  user   User   @relation(fields: [userId], references: [id])
+  order  Order  @relation(fields: [orderId], references: [id])
+
+  @@index([couponId, userId])
+}
+
+// ── Wishlist ─────────────────────────────────────────────────────────────────
+
+model WishlistItem {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  productId Int
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@unique([userId, productId])
+  @@index([userId])
+}
+
+// ── Bulk Import Jobs ─────────────────────────────────────────────────────────
+
+model ImportJob {
+  id           Int             @id @default(autoincrement())
+  createdById  Int
+  filename     String
+  totalRows    Int             @default(0)
+  successCount Int             @default(0)
+  errorCount   Int             @default(0)
+  status       ImportJobStatus @default(PENDING)
+  errors       Json?
+  createdAt    DateTime        @default(now())
+  completedAt  DateTime?
+
+  createdBy User            @relation(fields: [createdById], references: [id])
+  items     ImportJobItem[]
+
+  @@index([createdById])
+  @@index([status])
+}
+
+enum ImportJobStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model ImportJobItem {
+  id        Int              @id @default(autoincrement())
+  jobId     Int
+  productId Int?
+  rowNumber Int
+  sku       String
+  status    ImportItemStatus
+  error     String?          @db.Text
+  createdAt DateTime         @default(now())
+
+  job     ImportJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  product Product?  @relation(fields: [productId], references: [id])
+
+  @@index([jobId])
+}
+
+enum ImportItemStatus {
+  CREATED
+  UPDATED
+  FAILED
+}

@@ -1,0 +1,505 @@
+import { useEffect, useRef, lazy, Suspense } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { gsap, ScrollTrigger } from '@/lib/gsap';
+import { prefersReducedMotion } from '@/lib/lenis';
+import { useCategories, useFeaturedProducts, useNewArrivals } from '@/hooks/useProducts';
+import { Seo } from '@/components/seo';
+
+// Lazy-load WebGL surfaces — Three.js vendor chunk is ~1.1MB. Keep it out of
+// the critical first-paint path; the hero gracefully shows a static gradient
+// while the canvas chunk streams in.
+const HeroCanvas = lazy(() =>
+  import('@/components/three/HeroCanvas').then((m) => ({ default: m.HeroCanvas }))
+);
+
+function HeroFallbackGradient() {
+  return (
+    <div
+      aria-hidden
+      style={{
+        position: 'absolute',
+        inset: 0,
+        background:
+          'radial-gradient(ellipse at 60% 50%, rgba(212,0,106,0.45) 0%, rgba(11,29,110,0.85) 50%, #05061a 100%)',
+      }}
+    />
+  );
+}
+import { HeroSplitText } from '@/components/animations/SplitText';
+import { RevealOnScroll } from '@/components/animations/RevealOnScroll';
+import { MarqueeStrip } from '@/components/animations/MarqueeStrip';
+import { CountUp } from '@/components/animations/CountUp';
+import { Button } from '@/components/ui/Button';
+import { GlassCard } from '@/components/ui/GlassCard';
+import { Input } from '@/components/ui/Input';
+import { ProductCard } from '@/components/product/ProductCard';
+import { ProductCardSkeleton } from '@/components/ui/Skeleton';
+import { cloudinaryUrl } from '@/lib/cloudinary';
+import { useUIStore, toast } from '@/store/uiStore';
+import { z } from 'zod';
+import { useState, type FormEvent } from 'react';
+
+const emailSchema = z.string().email('Please enter a valid email');
+
+const TRUST_BADGES = [
+  { label: 'COD Available', icon: 'M12 2L2 7v10l10 5 10-5V7l-10-5zM12 12l10-5M12 12l-10-5M12 12v10' },
+  { label: 'Free Returns', icon: 'M3 7l3-3 3 3M6 4v9a4 4 0 0 0 4 4h11M21 17l-3 3-3-3M18 20v-9a4 4 0 0 0-4-4H3' },
+  { label: 'Secure Payments', icon: 'M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6l8-4z' },
+  { label: '24h Support', icon: 'M3 12a9 9 0 0 1 18 0M3 12a9 9 0 0 0 18 0M3 12h18' },
+];
+
+function HeroSection() {
+  return (
+    <section
+      className="relative -mt-[72px] flex min-h-[85svh] items-center justify-center overflow-hidden"
+      aria-label="Hero"
+    >
+      <Suspense fallback={<HeroFallbackGradient />}>
+        <HeroCanvas />
+      </Suspense>
+      <div className="container-q relative z-10 flex flex-col items-center text-center">
+        <p className="text-label-mono mb-6 text-[color:var(--color-gold-light)]">
+          Festive Drop · 2026
+        </p>
+        <h1 className="text-hero-display max-w-[16ch] text-balance text-white">
+          <HeroSplitText>Wear the Statement</HeroSplitText>
+        </h1>
+        <RevealOnScroll direction="up" delay={0.4} duration={0.8}>
+          <p className="mx-auto mt-8 max-w-[640px] text-[18px] leading-relaxed text-[color:var(--color-text-secondary)]">
+            10,000+ styles. Indian craft. Global edge. Delivered to your door
+            with COD, easy returns, and same-day dispatch on featured items.
+          </p>
+        </RevealOnScroll>
+        <RevealOnScroll direction="up" delay={0.6} duration={0.8}>
+          <div className="mt-10 flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
+            <Link to="/products">
+              <Button size="lg">Shop the Edit</Button>
+            </Link>
+            <Link to="/category/sale">
+              <Button size="lg" variant="secondary">
+                See Sale
+              </Button>
+            </Link>
+          </div>
+        </RevealOnScroll>
+      </div>
+
+      <div className="pointer-events-none absolute inset-x-0 bottom-8 z-10 flex justify-center">
+        <span className="text-label-mono animate-bounce text-[color:var(--color-text-muted)]">
+          Scroll ↓
+        </span>
+      </div>
+    </section>
+  );
+}
+
+function FeaturedCollections() {
+  const { data: categories } = useCategories();
+  const top = (categories ?? []).slice(0, 3);
+
+  return (
+    <section className="container-q section-q" aria-label="Featured Collections">
+      <RevealOnScroll>
+        <p className="text-label-mono text-[color:var(--color-gold)]">02 · Curated</p>
+        <h2 className="font-[family-name:var(--font-editorial)] mt-2 text-3xl text-white md:text-5xl">
+          Featured Collections
+        </h2>
+      </RevealOnScroll>
+
+      <div className="mt-12 grid gap-6 md:grid-cols-[1fr_2fr_1fr]">
+        {top.map((cat, i) => {
+          const imgUrl = cloudinaryUrl(cat.imageUrl, { width: 800, crop: 'fill' });
+          return (
+            <Link to={`/category/${cat.slug}`} key={cat.id} className="group">
+              <GlassCard
+                className={`relative h-full overflow-hidden ${i === 1 ? 'min-h-[480px]' : 'min-h-[360px]'}`}
+              >
+                {imgUrl && (
+                  <img
+                    src={imgUrl}
+                    alt={cat.name}
+                    loading="lazy"
+                    className="absolute inset-0 h-full w-full object-cover opacity-50 transition-[opacity,transform] duration-700 group-hover:scale-105 group-hover:opacity-70"
+                  />
+                )}
+                <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[color:var(--color-bg-deep)]/95 to-transparent p-6">
+                  <p className="text-label-mono text-[color:var(--color-gold-light)]">
+                    Collection {String(i + 1).padStart(2, '0')}
+                  </p>
+                  <h3 className="mt-1 font-[family-name:var(--font-editorial)] text-2xl text-white">
+                    {cat.name}
+                  </h3>
+                </div>
+              </GlassCard>
+            </Link>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function CategoryShowcase() {
+  const { data: categories } = useCategories();
+  const navigate = useNavigate();
+  const featured = (categories ?? []).slice(0, 5).map((c) => ({
+    id: c.id,
+    name: c.name,
+    slug: c.slug,
+    imageUrl: cloudinaryUrl(c.imageUrl, { width: 600, crop: 'fill' }),
+  }));
+
+  if (featured.length === 0) return null;
+
+  return (
+    <section className="container-q section-q" aria-label="Shop by Category">
+      <RevealOnScroll>
+        <p className="text-label-mono text-[color:var(--color-gold)]">03 · Universe</p>
+        <h2 className="font-[family-name:var(--font-editorial)] mt-2 text-3xl text-white md:text-5xl">
+          Step Into Each World
+        </h2>
+      </RevealOnScroll>
+
+      <div className="mt-10 grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-5">
+        {featured.map((cat, i) => (
+          <RevealOnScroll key={cat.id} direction="up" delay={i * 0.08}>
+            <button
+              type="button"
+              onClick={() => navigate(`/category/${cat.slug}`)}
+              className="category-showcase-card group relative flex aspect-[3/4] w-full flex-col items-center justify-end overflow-hidden rounded-2xl p-5 text-center transition-all duration-500"
+              style={{
+                background: 'linear-gradient(135deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.02) 100%)',
+                border: '1px solid rgba(255,255,255,0.08)',
+                backdropFilter: 'blur(16px) saturate(140%)',
+                WebkitBackdropFilter: 'blur(16px) saturate(140%)',
+                boxShadow: 'var(--shadow-glass)',
+              }}
+            >
+              {/* Gradient border overlay on hover */}
+              <div
+                className="pointer-events-none absolute inset-0 rounded-2xl opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+                style={{
+                  background: 'linear-gradient(135deg, rgba(212,0,106,0.25), rgba(200,150,62,0.15))',
+                  mask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
+                  maskComposite: 'exclude',
+                  WebkitMaskComposite: 'xor',
+                  padding: '1.5px',
+                  borderRadius: 'inherit',
+                }}
+              />
+              {/* Category image */}
+              {cat.imageUrl && (
+                <img
+                  src={cat.imageUrl}
+                  alt={cat.name}
+                  loading="lazy"
+                  className="absolute inset-0 h-full w-full rounded-2xl object-cover opacity-30 transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.25,0.1,0.25,1)] group-hover:scale-110 group-hover:opacity-50"
+                />
+              )}
+              {/* Dark gradient overlay */}
+              <div className="pointer-events-none absolute inset-0 rounded-2xl bg-gradient-to-t from-[#05061a]/90 via-[#05061a]/40 to-transparent" />
+              {/* Glow effect on hover */}
+              <div
+                className="pointer-events-none absolute inset-0 rounded-2xl opacity-0 transition-opacity duration-700 group-hover:opacity-100"
+                style={{
+                  background: 'radial-gradient(circle at 50% 70%, rgba(212,0,106,0.2) 0%, transparent 60%)',
+                }}
+              />
+              {/* Number badge */}
+              <span
+                className="absolute left-4 top-4 z-10 grid h-8 w-8 place-items-center rounded-full text-[11px] font-semibold text-[color:var(--color-gold-light)] transition-[background,border-color] duration-500"
+                style={{
+                  background: 'rgba(200,150,62,0.1)',
+                  border: '1px solid rgba(200,150,62,0.25)',
+                }}
+              >
+                {String(i + 1).padStart(2, '0')}
+              </span>
+              {/* Category name */}
+              <div className="relative z-10 w-full">
+                <h3 className="font-[family-name:var(--font-editorial)] text-lg font-semibold text-white transition-transform duration-500 group-hover:-translate-y-1 md:text-xl">
+                  {cat.name}
+                </h3>
+                <span className="text-label-mono mt-2 inline-flex items-center gap-1.5 text-[color:var(--color-gold-light)] opacity-0 transition-all duration-500 group-hover:opacity-100">
+                  Explore
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d="M5 12h14M12 5l7 7-7 7" />
+                  </svg>
+                </span>
+              </div>
+            </button>
+          </RevealOnScroll>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function NewArrivalsPinned() {
+  const { data: items, isLoading } = useNewArrivals(8);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+    const section = sectionRef.current;
+    const track = trackRef.current;
+    if (!section || !track) return;
+
+    const ctx = gsap.context(() => {
+      const cards = track.querySelectorAll('[data-pin-card]');
+      if (cards.length === 0) return;
+
+      // Compute scroll distance — total card width minus viewport width
+      const scrollDistance = () => track.scrollWidth - window.innerWidth + 64;
+
+      gsap.to(track, {
+        x: () => -scrollDistance(),
+        ease: 'none',
+        scrollTrigger: {
+          trigger: section,
+          pin: true,
+          scrub: 1,
+          start: 'top top',
+          end: () => `+=${scrollDistance()}`,
+          invalidateOnRefresh: true,
+        },
+      });
+    }, section);
+
+    return () => ctx.revert();
+  }, [items?.length]);
+
+  return (
+    <section
+      ref={sectionRef}
+      className="relative overflow-hidden"
+      aria-label="New Arrivals"
+    >
+      <div className="container-q pt-16 pb-8">
+        <p className="text-label-mono text-[color:var(--color-gold)]">04 · Just In</p>
+        <h2 className="font-[family-name:var(--font-editorial)] mt-2 text-3xl text-white md:text-5xl">
+          New Arrivals
+        </h2>
+      </div>
+
+      <div className="px-[clamp(16px,4vw,64px)] pb-24">
+        <div
+          ref={trackRef}
+          className="flex gap-6 will-change-transform"
+          style={{ width: 'max-content' }}
+        >
+          {isLoading
+            ? Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="w-[300px] shrink-0" data-pin-card>
+                  <ProductCardSkeleton />
+                </div>
+              ))
+            : (items ?? []).map((p) => (
+                <div key={p.id} className="w-[300px] shrink-0" data-pin-card>
+                  <ProductCard product={p} />
+                </div>
+              ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function TrustBadges() {
+  return (
+    <section className="container-q section-q border-t border-[color:var(--color-gold)]/30 pt-16">
+      <div className="grid grid-cols-2 gap-6 text-center md:grid-cols-4">
+        {TRUST_BADGES.map((b) => (
+          <RevealOnScroll key={b.label} direction="up">
+            <div className="flex flex-col items-center gap-3">
+              <div className="grid h-12 w-12 place-items-center rounded-full border border-[color:var(--color-gold)]/40 bg-[color:var(--color-gold)]/10 text-[color:var(--color-gold-light)]">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d={b.icon} />
+                </svg>
+              </div>
+              <span className="text-label-mono text-[color:var(--color-text-secondary)]">
+                {b.label}
+              </span>
+            </div>
+          </RevealOnScroll>
+        ))}
+      </div>
+
+      <div className="mt-16 grid grid-cols-1 gap-8 text-center md:grid-cols-3">
+        <div>
+          <p className="font-[family-name:var(--font-display)] text-5xl text-white">
+            <CountUp to={10_000} suffix="+" />
+          </p>
+          <p className="mt-2 text-sm text-[color:var(--color-text-muted)]">Products</p>
+        </div>
+        <div>
+          <p className="font-[family-name:var(--font-display)] text-5xl text-white">
+            <CountUp to={50_000} suffix="+" />
+          </p>
+          <p className="mt-2 text-sm text-[color:var(--color-text-muted)]">Happy Customers</p>
+        </div>
+        <div>
+          <p className="font-[family-name:var(--font-display)] text-5xl text-white">
+            <CountUp to={4} suffix=".8★" />
+          </p>
+          <p className="mt-2 text-sm text-[color:var(--color-text-muted)]">Avg Rating</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function FeaturedProductsSection() {
+  const { data: featured, isLoading } = useFeaturedProducts(8);
+  const openQuickView = useUIStore((s) => s.openQuickView);
+
+  return (
+    <section className="container-q section-q" aria-label="Featured products">
+      <RevealOnScroll>
+        <p className="text-label-mono text-[color:var(--color-gold)]">05 · Editor's Pick</p>
+        <h2 className="font-[family-name:var(--font-editorial)] mt-2 text-3xl text-white md:text-5xl">
+          Featured Products
+        </h2>
+      </RevealOnScroll>
+
+      <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {isLoading
+          ? Array.from({ length: 8 }).map((_, i) => <ProductCardSkeleton key={i} />)
+          : (featured ?? []).map((p) => (
+              <ProductCard key={p.id} product={p} onQuickView={openQuickView} />
+            ))}
+      </div>
+    </section>
+  );
+}
+
+function BrandStory() {
+  return (
+    <section className="container-q section-q" aria-label="Brand Story">
+      <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
+        <RevealOnScroll direction="left">
+          <p className="text-label-mono text-[color:var(--color-gold)]">06 · Manifesto</p>
+          <blockquote className="mt-4 font-[family-name:var(--font-editorial)] text-3xl italic leading-tight text-white md:text-5xl">
+            "The Indian wardrobe is a runway. Every saree, every kurta carries a
+            story stitched in 5,000 years of craft."
+          </blockquote>
+          <p className="mt-6 max-w-[520px] text-[color:var(--color-text-secondary)]">
+            QuickXKart partners with master weavers across India to bring you
+            heirloom-grade textiles paired with festival-ready silhouettes.
+          </p>
+          <div className="mt-8">
+            <Link to="/about">
+              <Button variant="gold" size="lg">
+                Read Our Story
+              </Button>
+            </Link>
+          </div>
+        </RevealOnScroll>
+
+        <RevealOnScroll direction="right">
+          <div className="relative aspect-[4/5] overflow-hidden rounded-2xl">
+            <Suspense fallback={<HeroFallbackGradient />}>
+              <HeroCanvas />
+            </Suspense>
+          </div>
+        </RevealOnScroll>
+      </div>
+    </section>
+  );
+}
+
+function NewsletterSection() {
+  const [email, setEmail] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const result = emailSchema.safeParse(email);
+    if (!result.success) {
+      setError(result.error.issues[0]?.message ?? 'Invalid email');
+      return;
+    }
+    setError(null);
+    toast.success('Subscribed', `We'll keep you posted at ${email}`);
+    setEmail('');
+  };
+
+  return (
+    <section className="container-q section-q">
+      <GlassCard className="mx-auto max-w-2xl p-10 text-center">
+        <p className="text-label-mono text-[color:var(--color-gold-light)]">
+          07 · Inner Circle
+        </p>
+        <h2 className="font-[family-name:var(--font-editorial)] mt-3 text-3xl text-white md:text-4xl">
+          Be First in Line
+        </h2>
+        <p className="mt-3 text-[color:var(--color-text-secondary)]">
+          Get early access to drops, festival collections and members-only
+          discounts.
+        </p>
+        <form onSubmit={submit} className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <Input
+            type="email"
+            placeholder="you@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            error={error ?? undefined}
+            className="flex-1"
+            aria-label="Email address"
+          />
+          <Button type="submit" variant="gold" size="lg">
+            Subscribe
+          </Button>
+        </form>
+      </GlassCard>
+    </section>
+  );
+}
+
+export default function Home() {
+  return (
+    <>
+      <Seo
+        title="Premium Indian Fashion · Wear the Statement"
+        bareTitle
+        description="QuickXKart — 100,000+ styles in ethnic, western & fusion fashion. Indian craft, global edge. COD, free returns, same-day dispatch."
+        canonical="/"
+        keywords="indian fashion, ethnic wear, western wear, fusion, sarees, kurtas, online shopping india, COD fashion"
+        jsonLd={[
+          {
+            '@type': 'WebPage',
+            name: 'QuickXKart — Premium Indian Fashion',
+            url: 'https://quickxkart.com/',
+            description:
+              '100,000+ styles. Indian craft. Global edge. Premium fashion delivered across India.',
+          },
+        ]}
+      />
+      <HeroSection />
+      <MarqueeStrip
+        items={[
+          'FREE DELIVERY ABOVE ₹999',
+          'EASY 7-DAY RETURNS',
+          'COD AVAILABLE',
+          '10,000+ STYLES',
+          'SAME-DAY DISPATCH',
+        ]}
+      />
+      <FeaturedCollections />
+      <CategoryShowcase />
+      <NewArrivalsPinned />
+      <TrustBadges />
+      <FeaturedProductsSection />
+      <BrandStory />
+      <NewsletterSection />
+    </>
+  );
+}
+
+// Refresh ScrollTrigger after mount once images load — avoids pinned section drift
+if (typeof window !== 'undefined') {
+  window.addEventListener('load', () => {
+    ScrollTrigger.refresh();
+  });
+}

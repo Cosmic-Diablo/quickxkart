@@ -1,0 +1,8 @@
+# Prevent AI indexing of sensitive paths
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+*.pem
+*.key
