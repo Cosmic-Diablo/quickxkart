@@ -42,7 +42,8 @@ const productionSchema = baseSchema.extend({
     ),
 });
 
-const schema = isProduction ? productionSchema : baseSchema;
+const isMswMode = import.meta.env.VITE_ENABLE_MSW === 'true';
+const schema = isProduction && !isMswMode ? productionSchema : baseSchema;
 
 const parsed = schema.safeParse(import.meta.env);
 
