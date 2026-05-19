@@ -54,7 +54,11 @@ export function SplitText({
     if (!el) return;
     if (prefersReducedMotion()) return;
 
-    const split = new GSAPSplitText(el, { type });
+    // `aria: 'hidden'` tells GSAP's SplitText to NOT add an aria-label to the
+    // wrapped span. The parent heading (e.g. <h1>) already provides the visible
+    // accessible name; GSAP's default `aria: 'auto'` injects an aria-label on a
+    // <span> which has no valid role — fails axe rule `aria-prohibited-attr`.
+    const split = new GSAPSplitText(el, { type, aria: 'hidden' });
     // Pick the deepest level requested.
     const targets =
       type.includes('chars') ? split.chars :

@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import { useCart } from '@/hooks/useCart';
 import { useAuthStore } from '@/store/authStore';
@@ -21,9 +21,7 @@ export default function Cart() {
         <p className="mt-4 text-[color:var(--color-text-secondary)]">
           Please login to view your cart.
         </p>
-        <Link to="/login?redirectTo=%2Fcart" className="mt-6 inline-block">
-          <Button>Login</Button>
-        </Link>
+        <Button to="/login?redirectTo=%2Fcart" className="mt-6">Login</Button>
       </div>
     );
   }
@@ -49,9 +47,7 @@ export default function Cart() {
         <p className="max-w-md text-[color:var(--color-text-secondary)]">
           Discover our latest drops, festival edits and best-selling pieces.
         </p>
-        <Link to="/products">
-          <Button size="lg">Continue Shopping</Button>
-        </Link>
+        <Button to="/products" size="lg">Continue Shopping</Button>
       </div>
     );
   }

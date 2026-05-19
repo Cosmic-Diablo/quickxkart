@@ -72,14 +72,10 @@ function HeroSection() {
         </RevealOnScroll>
         <RevealOnScroll direction="up" delay={0.6} duration={0.8}>
           <div className="mt-10 flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
-            <Link to="/products">
-              <Button size="lg">Shop the Edit</Button>
-            </Link>
-            <Link to="/category/sale">
-              <Button size="lg" variant="secondary">
-                See Sale
-              </Button>
-            </Link>
+            <Button to="/products" size="lg">Shop the Edit</Button>
+            <Button to="/category/sale" size="lg" variant="secondary">
+              See Sale
+            </Button>
           </div>
         </RevealOnScroll>
       </div>
@@ -140,7 +136,7 @@ function FeaturedCollections() {
 }
 
 function CategoryShowcase() {
-  const { data: categories } = useCategories();
+  const { data: categories, isLoading } = useCategories();
   const navigate = useNavigate();
   const featured = (categories ?? []).slice(0, 5).map((c) => ({
     id: c.id,
@@ -149,7 +145,13 @@ function CategoryShowcase() {
     imageUrl: cloudinaryUrl(c.imageUrl, { width: 600, crop: 'fill' }),
   }));
 
-  if (featured.length === 0) return null;
+  // Always render the section wrapper — never mid-page `null`. Returning
+  // `null` until data arrives causes React 19's commit phase to fight with a
+  // sibling section that GSAP ScrollTrigger pin-spacer has reparented, which
+  // surfaces as `NotFoundError: insertBefore` crashes on Home.
+  if (!isLoading && featured.length === 0) {
+    return <section className="container-q section-q" aria-hidden />;
+  }
 
   return (
     <section className="container-q section-q" aria-label="Shop by Category">
@@ -235,21 +237,25 @@ function CategoryShowcase() {
   );
 }
 
+
+/** Pointer movement past this distance (in px) within a single press is
+ *  treated as a drag — the resulting click event is suppressed so the user
+ *  doesn't accidentally navigate to a product detail page mid-swipe. */
+const DRAG_THRESHOLD_PX = 8;
+
 function NewArrivalsPinned() {
   const { data: items, isLoading } = useNewArrivals(8);
   const sectionRef = useRef<HTMLElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (prefersReducedMotion()) return;
+    if (prefersReducedMotion() || isLoading || !items || items.length === 0) return;
+
     const section = sectionRef.current;
     const track = trackRef.current;
     if (!section || !track) return;
 
     const ctx = gsap.context(() => {
-      const cards = track.querySelectorAll('[data-pin-card]');
-      if (cards.length === 0) return;
-
       // Compute scroll distance — total card width minus viewport width
       const scrollDistance = () => track.scrollWidth - window.innerWidth + 64;
 
@@ -259,6 +265,12 @@ function NewArrivalsPinned() {
         scrollTrigger: {
           trigger: section,
           pin: true,
+          // pinType: 'transform' uses CSS transforms instead of position-fixed
+          // pin-spacer reparenting. Critical for React 19 compatibility — the
+          // default 'fixed' pinType injects a wrapper div around the pinned
+          // section, which races with React's reconciler when sibling sections
+          // mount/unmount conditionally and surfaces as insertBefore crashes.
+          pinType: 'transform',
           scrub: 1,
           start: 'top top',
           end: () => `+=${scrollDistance()}`,
@@ -268,7 +280,61 @@ function NewArrivalsPinned() {
     }, section);
 
     return () => ctx.revert();
-  }, [items?.length]);
+  }, [items, isLoading]);
+
+  // Drag-vs-click detection. The section is scroll-pinned, but touch/mouse
+  // gestures across the track can still register as clicks on the cards once
+  // released. We track pointer travel and, if it crosses the threshold,
+  // flip `data-suppress-click` on the track so the next bubbling click on a
+  // card link is cancelled in ProductCard's `suppressIfDragged`.
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+
+    let startX = 0;
+    let startY = 0;
+    let pointerDown = false;
+    let dragged = false;
+
+    const onPointerDown = (e: PointerEvent) => {
+      pointerDown = true;
+      dragged = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      track.removeAttribute('data-suppress-click');
+    };
+    const onPointerMove = (e: PointerEvent) => {
+      if (!pointerDown || dragged) return;
+      const dx = Math.abs(e.clientX - startX);
+      const dy = Math.abs(e.clientY - startY);
+      if (dx > DRAG_THRESHOLD_PX || dy > DRAG_THRESHOLD_PX) {
+        dragged = true;
+        track.setAttribute('data-suppress-click', 'true');
+      }
+    };
+    const onPointerEnd = () => {
+      pointerDown = false;
+      if (dragged) {
+        // Clear after the click event has had a chance to fire and be
+        // suppressed by the ProductCard handler.
+        window.setTimeout(() => track.removeAttribute('data-suppress-click'), 50);
+      }
+    };
+
+    track.addEventListener('pointerdown', onPointerDown);
+    track.addEventListener('pointermove', onPointerMove);
+    track.addEventListener('pointerup', onPointerEnd);
+    track.addEventListener('pointercancel', onPointerEnd);
+    track.addEventListener('pointerleave', onPointerEnd);
+
+    return () => {
+      track.removeEventListener('pointerdown', onPointerDown);
+      track.removeEventListener('pointermove', onPointerMove);
+      track.removeEventListener('pointerup', onPointerEnd);
+      track.removeEventListener('pointercancel', onPointerEnd);
+      track.removeEventListener('pointerleave', onPointerEnd);
+    };
+  }, []);
 
   return (
     <section
@@ -286,7 +352,7 @@ function NewArrivalsPinned() {
       <div className="px-[clamp(16px,4vw,64px)] pb-24">
         <div
           ref={trackRef}
-          className="flex gap-6 will-change-transform"
+          className="flex gap-6 will-change-transform touch-pan-y"
           style={{ width: 'max-content' }}
         >
           {isLoading
@@ -389,11 +455,9 @@ function BrandStory() {
             heirloom-grade textiles paired with festival-ready silhouettes.
           </p>
           <div className="mt-8">
-            <Link to="/about">
-              <Button variant="gold" size="lg">
-                Read Our Story
-              </Button>
-            </Link>
+            <Button to="/about" variant="gold" size="lg">
+              Read Our Story
+            </Button>
           </div>
         </RevealOnScroll>
 

@@ -53,28 +53,44 @@ if (env.SENTRY_DSN) {
   });
 }
 
-// ── 2. Helmet (security headers) ────────────────────────────────────────────
-app.use(helmet());
-
 // ── 3. CORS ─────────────────────────────────────────────────────────────────
 const allowedOrigins = [
-  env.CORS_ORIGIN,                          // http://localhost:5173 in dev
-  'https://quickxkart.vercel.app',           // production Vercel URL
-  'https://www.quickxkart.com',              // production custom domain (if any)
+  ...env.CORS_ORIGIN.split(',').map(s => s.trim()),
+  'https://quickxkart.vercel.app',
+  'https://www.quickxkart.com',
 ].filter(Boolean);
+
+console.log('CORS Whitelist:', allowedOrigins);
 
 app.use(cors({
   origin: (origin, callback) => {
     // Allow requests with no origin (mobile apps, curl, Postman)
-    if (!origin) return callback(null, true);
-    if (allowedOrigins.includes(origin)) return callback(null, true);
+    if (!origin) {
+      return callback(null, true);
+    }
+    
+    if (allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+
+    // Logging to debug CORS issues
+    console.warn(`CORS attempt from blocked origin: ${origin}`);
+    
+    if (env.NODE_ENV === 'development') {
+      console.log(`Development mode: Allowing origin ${origin} anyway`);
+      return callback(null, true);
+    }
+
     callback(new Error(`CORS blocked: ${origin}`));
   },
   credentials: true,               // Required for HttpOnly cookie
   methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept'],
   exposedHeaders: ['X-Total-Count'],
 }));
+
+// ── 2. Helmet (security headers) ────────────────────────────────────────────
+app.use(helmet());
 
 // ── 4a. Webhook routes (raw body — must come BEFORE express.json) ──────────
 // Razorpay signature is HMAC over the exact request bytes; once express.json()

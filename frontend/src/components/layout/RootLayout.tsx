@@ -87,6 +87,11 @@ export function RootLayout({
         </Suspense>
       )}
 
+      {/* Velvet Cosmos vignette — keeps card backgrounds readable regardless
+          of where the user has scrolled. Sits above particles, below content. */}
+      <div className="qxk-vignette" aria-hidden />
+
+
       {/* Desktop pointer replacement — auto no-op on touch + reduced-motion. */}
       {!reduceMotion && <CustomCursor />}
 

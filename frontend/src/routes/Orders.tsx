@@ -46,9 +46,7 @@ export default function Orders() {
           <p className="text-[color:var(--color-text-muted)]">
             You haven't placed any orders yet.
           </p>
-          <Link to="/products" className="mt-6 inline-block">
-            <Button>Start Shopping</Button>
-          </Link>
+          <Button to="/products" className="mt-6">Start Shopping</Button>
         </div>
       ) : (
         <>

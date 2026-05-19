@@ -4,7 +4,6 @@ import { RootLayout, RouteBoundary } from './components/layout';
 import { Spinner } from './components/ui/Spinner';
 import { Seo } from './components/seo';
 import { useSilentRestore } from './hooks/useAuth';
-import { Link } from 'react-router-dom';
 import { Button } from './components/ui/Button';
 
 // ─── Lazy-loaded route components ────────────────────────────────
@@ -68,12 +67,8 @@ function Forbidden() {
           please sign in with the right account or contact support.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3">
-          <Link to="/">
-            <Button size="md" noMagnetic>Back to Home</Button>
-          </Link>
-          <Link to="/login">
-            <Button variant="secondary" size="md" noMagnetic>Sign In</Button>
-          </Link>
+          <Button to="/" size="md" noMagnetic>Back to Home</Button>
+          <Button to="/login" variant="secondary" size="md" noMagnetic>Sign In</Button>
         </div>
       </div>
     </>
@@ -101,15 +96,9 @@ function NotFound() {
           Try the homepage, or browse our latest drops.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3">
-          <Link to="/">
-            <Button size="md" noMagnetic>Back to Home</Button>
-          </Link>
-          <Link to="/category/sale">
-            <Button variant="secondary" size="md" noMagnetic>Shop Sale</Button>
-          </Link>
-          <Link to="/search">
-            <Button variant="ghost" size="md" noMagnetic>Search</Button>
-          </Link>
+          <Button to="/" size="md" noMagnetic>Back to Home</Button>
+          <Button to="/category/sale" variant="secondary" size="md" noMagnetic>Shop Sale</Button>
+          <Button to="/search" variant="ghost" size="md" noMagnetic>Search</Button>
         </div>
       </div>
     </>

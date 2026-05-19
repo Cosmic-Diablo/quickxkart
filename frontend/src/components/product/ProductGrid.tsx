@@ -1,11 +1,14 @@
 import { useEffect, useRef } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
 import { gsap, ScrollTrigger } from '@/lib/gsap';
 import { prefersReducedMotion } from '@/lib/lenis';
 import { ProductCardSkeleton } from '@/components/ui/Skeleton';
 import { ProductCard } from './ProductCard';
 import type { Product } from '@/types/product';
 import { cn } from '@/lib/cn';
+
+/** Number of cards above the fold that get priority image loading.
+ *  Matches the 4-column desktop grid layout. */
+const PRIORITY_COUNT = 4;
 
 interface ProductGridProps {
   products: Product[];
@@ -77,6 +80,9 @@ export function ProductGrid({
     );
   }
 
+  // GSAP ScrollTrigger.batch already handles the staggered reveal — wrapping
+  // every card in `<motion.div layout>` with AnimatePresence was redundant and
+  // measurably more expensive (layout measurements per child on each render).
   return (
     <div
       ref={ref}
@@ -85,20 +91,15 @@ export function ProductGrid({
         className
       )}
     >
-      <AnimatePresence mode="popLayout">
-        {products.map((product, i) => (
-          <motion.div
-            key={product.id}
-            layout
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0, scale: 0.96 }}
-            transition={{ duration: 0.3, ease: [0.25, 0.1, 0.25, 1] }}
-          >
-            <ProductCard product={product} index={i} onQuickView={onQuickView} />
-          </motion.div>
-        ))}
-      </AnimatePresence>
+      {products.map((product, i) => (
+        <ProductCard
+          key={product.id}
+          product={product}
+          index={i}
+          priority={i < PRIORITY_COUNT}
+          onQuickView={onQuickView}
+        />
+      ))}
     </div>
   );
 }

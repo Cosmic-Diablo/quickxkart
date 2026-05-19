@@ -41,12 +41,12 @@ interface FooterColumnProps {
 function FooterColumn({ title, items }: FooterColumnProps) {
   return (
     <div>
-      <h4
+      <h3
         className="text-label-mono mb-4"
         style={{ color: 'var(--color-gold)' }}
       >
         {title}
-      </h4>
+      </h3>
       <ul className="space-y-2.5">
         {items.map((item) => (
           <li key={item.to}>
@@ -86,7 +86,7 @@ export function Footer({ className }: FooterProps) {
 
   return (
     <footer
-      className={cn('relative border-t border-white/[0.06] mt-24', className)}
+      className={cn('relative overflow-hidden border-t border-white/[0.06] mt-24', className)}
       style={{ background: 'rgba(5, 6, 26, 0.85)', backdropFilter: 'blur(12px)' }}
     >
       {/* Hairline gold accent — the festive thread */}
@@ -99,7 +99,26 @@ export function Footer({ className }: FooterProps) {
         }}
       />
 
-      <div className="container-q py-16">
+      {/* Centered QuickXKart brand signature behind the footer content —
+       *  editorial italic, soft fill, scaled to fit the viewport. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-center overflow-hidden"
+      >
+        <span
+          className="select-none whitespace-nowrap text-center font-[family-name:var(--font-editorial)] italic leading-[0.85] tracking-[-0.02em]"
+          style={{
+            fontSize: 'clamp(72px, 13vw, 200px)',
+            color: 'rgba(255,255,255,0.045)',
+            fontWeight: 500,
+            transform: 'translateY(10%)',
+          }}
+        >
+          QuickXKart
+        </span>
+      </div>
+
+      <div className="container-q relative z-10 py-16">
         {/* Brand row */}
         <div className="flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
           <div className="max-w-md">
@@ -127,10 +146,13 @@ export function Footer({ className }: FooterProps) {
                   href={s.href}
                   rel="noopener noreferrer"
                   target="_blank"
-                  aria-label={s.label}
-                  className="glass-card flex h-11 w-11 items-center justify-center text-[12px] font-[family-name:var(--font-label)] tracking-[0.15em] text-white transition-transform hover:scale-105"
+                  className="glass-card flex h-11 w-11 items-center justify-center text-[12px] font-[family-name:var(--font-label)] tracking-[0.15em] text-white transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-brand-magenta)]"
                 >
-                  {s.icon}
+                  {/* Visible 2-letter mark is decorative; the sr-only text is
+                      what screen readers + voice control read out. This avoids
+                      the label/content mismatch (axe SC 2.5.3). */}
+                  <span aria-hidden>{s.icon}</span>
+                  <span className="sr-only">{s.label}</span>
                 </a>
               ))}
             </div>
@@ -143,12 +165,12 @@ export function Footer({ className }: FooterProps) {
           style={{ borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '40px' }}
         >
           <div>
-            <h4
+            <h3
               className="text-label-mono mb-4"
               style={{ color: 'var(--color-gold)' }}
             >
               QuickXKart
-            </h4>
+            </h3>
             <p
               className="text-[13px] leading-relaxed"
               style={{ color: 'var(--color-text-muted)' }}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -203,17 +203,13 @@ export default function OrderSuccess() {
 
         <div className="mt-10 flex flex-col gap-3 sm:flex-row">
           {order && (
-            <Link to={`/orders/${order.id}`}>
-              <Button variant="primary" size="lg">
-                Track Order
-              </Button>
-            </Link>
-          )}
-          <Link to="/products">
-            <Button variant="secondary" size="lg">
-              Continue Shopping
+            <Button to={`/orders/${order.id}`} variant="primary" size="lg">
+              Track Order
             </Button>
-          </Link>
+          )}
+          <Button to="/products" variant="secondary" size="lg">
+            Continue Shopping
+          </Button>
         </div>
       </div>
     </div>

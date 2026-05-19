@@ -1,6 +1,5 @@
 import { GlassCard } from '@/components/ui/GlassCard';
 import { RevealOnScroll } from '@/components/animations/RevealOnScroll';
-import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 
 const SHIPPING_TIERS = [
@@ -151,9 +150,7 @@ export default function Shipping() {
 
       <div className="container-q pb-20 text-center">
         <p className="mb-4 text-[color:var(--color-text-secondary)]">Need help tracking or changing your order?</p>
-        <Link to="/contact">
-          <Button size="lg" variant="secondary">Contact Support</Button>
-        </Link>
+        <Button to="/contact" size="lg" variant="secondary">Contact Support</Button>
       </div>
     </div>
   );

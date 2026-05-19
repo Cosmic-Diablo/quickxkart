@@ -75,9 +75,7 @@ function WishlistItemCard({ item, onRemove }: { item: import('@/api/wishlist.api
           >
             Quick View
           </Button>
-          <Link to={`/products/${product.slug}`} className="flex-1">
-            <Button size="sm" className="w-full">Add to Cart</Button>
-          </Link>
+          <Button to={`/products/${product.slug}`} size="sm" className="flex-1">Add to Cart</Button>
         </div>
       </div>
     </GlassCard>
@@ -134,9 +132,7 @@ export default function Wishlist() {
               Save items you love and come back to them anytime.
             </p>
           </div>
-          <Link to="/products">
-            <Button size="lg">Explore Products</Button>
-          </Link>
+          <Button to="/products" size="lg">Explore Products</Button>
         </div>
       )}
 

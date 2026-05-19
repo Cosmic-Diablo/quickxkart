@@ -1,6 +1,5 @@
 import { GlassCard } from '@/components/ui/GlassCard';
 import { RevealOnScroll } from '@/components/animations/RevealOnScroll';
-import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 
 const STEPS = [
@@ -116,9 +115,7 @@ export default function Returns() {
 
       <div className="container-q pb-20 text-center">
         <p className="mb-4 text-[color:var(--color-text-secondary)]">Still have questions about your return?</p>
-        <Link to="/contact">
-          <Button size="lg" variant="secondary">Contact Support</Button>
-        </Link>
+        <Button to="/contact" size="lg" variant="secondary">Contact Support</Button>
       </div>
     </div>
   );

@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { Button } from '@/components/ui/Button';
 import { RevealOnScroll } from '@/components/animations/RevealOnScroll';
@@ -177,12 +176,8 @@ export default function About() {
               Discover 100,000+ styles from India's finest artisans, delivered to your door with COD and easy returns.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-4">
-              <Link to="/products">
-                <Button size="lg">Shop Now</Button>
-              </Link>
-              <Link to="/careers">
-                <Button size="lg" variant="secondary">Join Our Team</Button>
-              </Link>
+              <Button to="/products" size="lg">Shop Now</Button>
+              <Button to="/careers" size="lg" variant="secondary">Join Our Team</Button>
             </div>
           </div>
         </RevealOnScroll>

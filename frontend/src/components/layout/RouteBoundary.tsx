@@ -1,5 +1,5 @@
 import { useLocation } from 'react-router-dom';
-import { type ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 
 /**
@@ -12,5 +12,10 @@ import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
  */
 export function RouteBoundary({ children }: { children: ReactNode }) {
   const location = useLocation();
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
+
   return <ErrorBoundary key={location.pathname}>{children}</ErrorBoundary>;
 }

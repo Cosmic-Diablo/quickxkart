@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { authApi } from '@/api/auth.api';
 import { usersApi } from '@/api/users.api';
-import { useAuthStore } from '@/store/authStore';
+import { useAuthStore, hasSessionHint } from '@/store/authStore';
 import { toast } from '@/store/uiStore';
 import { queryKeys } from './queryKeys';
 import { getApiErrorMessage } from '@/api/client';
@@ -19,6 +19,14 @@ import type { LoginInput, RegisterInput } from '@/types/auth';
  * action).
  */
 
+// Module-level guard. StrictMode double-invokes useEffect in dev, and Zustand
+// selector identity changes can also re-trigger the effect. We only EVER want
+// one /auth/refresh attempt per page load — it 401s for anonymous users and
+// adds console noise + needless network. Once attempted, never again until
+// the user explicitly logs in/out (which directly updates the store).
+let silentRestoreInflight: Promise<void> | null = null;
+let silentRestoreSettled = false;
+
 export function useSilentRestore(): void {
   const setAuth = useAuthStore((s) => s.setAuth);
   const clearAuth = useAuthStore((s) => s.clearAuth);
@@ -26,29 +34,35 @@ export function useSilentRestore(): void {
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    let cancelled = false;
+    if (silentRestoreSettled) return;
+    if (silentRestoreInflight) return;
+
+    // Skip the refresh call entirely when the device has no prior login hint.
+    // This eliminates the unavoidable 401 noise for anonymous visitors. The
+    // hint is set on successful login and cleared on logout, so it's accurate.
+    if (!hasSessionHint()) {
+      silentRestoreSettled = true;
+      setHydrating(false);
+      clearAuth();
+      return;
+    }
+
     setHydrating(true);
 
-    (async () => {
+    silentRestoreInflight = (async () => {
       try {
-        // POST /auth/refresh first to mint the access token, then GET /users/me.
         const { accessToken } = await authApi.refresh();
         const user = await usersApi.getMe();
-        if (!cancelled) setAuth(accessToken, user);
+        setAuth(accessToken, user);
       } catch {
-        if (!cancelled) clearAuth();
+        clearAuth();
       } finally {
-        if (!cancelled) {
-          setHydrating(false);
-          // Refresh cart for the now-known auth state.
-          queryClient.invalidateQueries({ queryKey: queryKeys.cart });
-        }
+        silentRestoreSettled = true;
+        silentRestoreInflight = null;
+        setHydrating(false);
+        queryClient.invalidateQueries({ queryKey: queryKeys.cart });
       }
     })();
-
-    return () => {
-      cancelled = true;
-    };
   }, [setAuth, clearAuth, setHydrating, queryClient]);
 }
 

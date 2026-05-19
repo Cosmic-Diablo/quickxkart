@@ -171,8 +171,11 @@ function StaticFallback({ className }: { className?: string }) {
 export function ParticleField({
   count,
   className,
-  magentaShare = 0.10,
-  goldShare = 0.015,
+  // "Velvet Cosmos" direction (Phase 2 audit): density and magenta share were
+  // overpowering product cards. Magenta dropped from 0.10 → 0.05; gold from
+  // 0.015 → 0.01. Density reduced ~40% (3000 → 1800 desktop, 1200 → 700 mobile).
+  magentaShare = 0.05,
+  goldShare = 0.01,
 }: ParticleFieldProps = {}) {
   const { isMobile } = useWindowSize();
   const reduceMotion = prefersReducedMotion();
@@ -180,8 +183,8 @@ export function ParticleField({
   if (!env.VITE_ENABLE_3D) return <StaticFallback className={className} />;
   if (reduceMotion) return <StaticFallback className={className} />;
 
-  const desktopCount = count ?? 3000;
-  const mobileCount = Math.round((count ?? 3000) * 0.4); // ~1200 on mobile
+  const desktopCount = count ?? 1800;
+  const mobileCount = Math.round((count ?? 1800) * 0.4); // ~720 on mobile
   const finalCount = isMobile ? mobileCount : desktopCount;
 
   return (
@@ -193,6 +196,10 @@ export function ParticleField({
         inset: 0,
         zIndex: -1,
         pointerEvents: 'none',
+        // Velvet Cosmos: dim the entire layer so foreground content reads first.
+        // The bottom of the page also receives a vignette via globals.css so
+        // glass-card surfaces sit on a consistent dark base.
+        opacity: 0.55,
       }}
     >
       <Canvas

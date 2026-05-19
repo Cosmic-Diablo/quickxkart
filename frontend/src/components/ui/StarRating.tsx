@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import { cn } from '@/lib/cn';
 
 interface StarRatingProps {
@@ -35,18 +35,21 @@ export function StarRating({
         const starValue = i + 1;
         const fillPct = Math.max(0, Math.min(1, display - i));
 
+        // SVG attributes (e.g. `<stop offset>`) cannot reference CSS variables —
+        // they must be a literal number or percentage. Compute the percentage
+        // directly so the gradient renders.
+        const fillOffset = `${(fillPct * 100).toFixed(2)}%`;
         const star = (
           <svg
             width={size}
             height={size}
             viewBox="0 0 24 24"
-            style={{ '--fill': `${fillPct * 100}%` } as CSSProperties}
             aria-hidden
           >
             <defs>
               <linearGradient id={`star-${i}-${value}`} x1="0" y1="0" x2="100%" y2="0">
-                <stop offset="var(--fill)" stopColor="var(--color-gold-light)" />
-                <stop offset="var(--fill)" stopColor="rgba(255,255,255,0.18)" />
+                <stop offset={fillOffset} stopColor="var(--color-gold-light)" />
+                <stop offset={fillOffset} stopColor="rgba(255,255,255,0.18)" />
               </linearGradient>
             </defs>
             <path

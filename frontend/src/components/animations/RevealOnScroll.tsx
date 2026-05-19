@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { gsap } from '@/lib/gsap';
 import { prefersReducedMotion } from '@/lib/lenis';
 import { cn } from '@/lib/cn';
@@ -48,35 +48,33 @@ export function RevealOnScroll({
 }: RevealOnScrollProps) {
   const ref = useRef<HTMLElement | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
-    if (prefersReducedMotion()) return;
+    if (!el || prefersReducedMotion()) return;
 
-    const targets = staggerChildren ? Array.from(el.children) as HTMLElement[] : el;
-    const from = { ...dirToTransform[direction] };
-    if (distance !== undefined) {
-      if ('y' in from && from.y !== undefined) from.y = direction === 'down' ? -distance : distance;
-      if ('x' in from && from.x !== undefined) from.x = direction === 'right' ? -distance : distance;
-    }
+    const ctx = gsap.context(() => {
+      const targets = staggerChildren ? Array.from(el.children) as HTMLElement[] : el;
+      const from = { ...dirToTransform[direction] };
+      if (distance !== undefined) {
+        if ('y' in from && from.y !== undefined) from.y = direction === 'down' ? -distance : distance;
+        if ('x' in from && from.x !== undefined) from.x = direction === 'right' ? -distance : distance;
+      }
 
-    const tween = gsap.from(targets, {
-      ...from,
-      duration,
-      delay,
-      ease: 'power3.out',
-      stagger: staggerChildren ? stagger : undefined,
-      scrollTrigger: {
-        trigger: el,
-        start,
-        toggleActions: 'play none none none',
-      },
-    });
+      gsap.from(targets, {
+        ...from,
+        duration,
+        delay,
+        ease: 'power3.out',
+        stagger: staggerChildren ? stagger : undefined,
+        scrollTrigger: {
+          trigger: el,
+          start,
+          toggleActions: 'play none none none',
+        },
+      });
+    }, el);
 
-    return () => {
-      tween.scrollTrigger?.kill();
-      tween.kill();
-    };
+    return () => ctx.revert();
   }, [direction, distance, duration, delay, stagger, staggerChildren, start]);
 
   return (

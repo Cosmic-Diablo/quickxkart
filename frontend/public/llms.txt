@@ -1,0 +1,31 @@
+# QuickXKart
+
+> QuickXKart is a premium Indian fashion e-commerce storefront — 100,000+ styles spanning ethnic, western, and fusion wear, delivered across India with COD, 7-day free returns, and same-day dispatch on featured items.
+
+Built with React 19, Vite, Tailwind v4, Three.js, GSAP, and Lenis on the frontend; Express 5, Prisma, and MariaDB on the backend. Razorpay handles payments; Cloudinary serves media.
+
+## Catalog
+
+- [Shop all products](https://quickxkart.com/products): Browse every active product, filterable by category, gender, price, and brand.
+- [Women's fashion](https://quickxkart.com/category/women): Sarees, kurtas, kurtis, palazzos, lehengas, jumpsuits, and more.
+- [Men's fashion](https://quickxkart.com/category/men): Kurta sets, formal shirts, denim, festive wear, and accessories.
+- [Kids' fashion](https://quickxkart.com/category/kids): Ethnic and casual wear for children, age 2–14.
+- [Ethnic wear](https://quickxkart.com/category/ethnic): Cross-gender ethnic and festive collections.
+- [Western wear](https://quickxkart.com/category/western): Tees, shirts, hoodies, dresses, and contemporary silhouettes.
+- [Sale](https://quickxkart.com/category/sale): Discounted styles across every category. Updated hourly.
+- [Search](https://quickxkart.com/search): Free-text search across the full catalog.
+
+## Information
+
+- [About QuickXKart](https://quickxkart.com/about): Brand story, manufacturing partners, ethos.
+- [Contact](https://quickxkart.com/contact): Customer support email + phone.
+- [Returns policy](https://quickxkart.com/returns): 7-day free returns on eligible items.
+- [Shipping policy](https://quickxkart.com/shipping): Delivery times, COD availability, free shipping thresholds.
+- [Size guide](https://quickxkart.com/size-guide): Indian-fit size charts for tops, bottoms, kurtas, sarees.
+- [Privacy policy](https://quickxkart.com/privacy): Data handling, cookies, third-party processors.
+- [Terms of service](https://quickxkart.com/terms): Account terms, prohibited use, returns/refund mechanics.
+- [Careers](https://quickxkart.com/careers): Open roles.
+
+## Optional
+
+- [Customer account](https://quickxkart.com/login): Required for placing an order, viewing order history, or saving a wishlist. No indexing.

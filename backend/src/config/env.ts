@@ -14,8 +14,8 @@ const envSchema = z.object({
   JWT_ACCESS_EXPIRES_IN: z.string().default('15m'),
   JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
 
-  CLIENT_URL: z.string().url(),
-  CORS_ORIGIN: z.string().url().default('http://localhost:5173'),
+  CLIENT_URL: z.string().min(1),
+  CORS_ORIGIN: z.string().default('http://localhost:5173'),
 
   CLOUDINARY_CLOUD_NAME: z.string().min(1),
   CLOUDINARY_API_KEY: z.string().min(1),

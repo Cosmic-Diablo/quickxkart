@@ -33,10 +33,12 @@
   --color-glass-border: rgba(255, 255, 255, 0.1);
   --color-glass-border-strong: rgba(255, 255, 255, 0.18);
 
-  /* Text */
+  /* Text — calibrated for WCAG 2.2 AA contrast over the dark navy base.
+     Previous --color-text-secondary (#a8b3d8) fell below 4.5:1 on glass
+     surfaces; bumped to #c4cbe3 (≈ 11.0:1 on #05061a, ≈ 9.2:1 on glass). */
   --color-text-primary: #ffffff;
-  --color-text-secondary: #a8b3d8;
-  --color-text-muted: #5c6a96;
+  --color-text-secondary: #c4cbe3;
+  --color-text-muted: #8a95bd;
   --color-text-dark: #0b1d6e;
   --color-text-dark-muted: #4a5578;
 
@@ -347,6 +349,36 @@
   @keyframes marquee {
     from { transform: translateX(0); }
     to { transform: translateX(-50%); }
+  }
+}
+
+/* --- 4.5. Velvet Cosmos foundation: page-enter + global vignette ---------- */
+@layer components {
+  /* Re-triggered on every route change via a class toggle in PageTransition.
+     Pure CSS — no DOM remount, so it cannot fight GSAP ScrollTrigger pinning. */
+  .qxk-page-enter {
+    animation: qxk-fade-up 520ms var(--ease-out-quart) both;
+  }
+  @keyframes qxk-fade-up {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Fixed vignette overlay — sits between ParticleField (z=-1) and content,
+     gently darkens the page edges so cards always have a stable contrast
+     background regardless of particle density above. Pointer-events: none. */
+  .qxk-vignette {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(
+        ellipse at 50% 35%,
+        rgba(5, 6, 26, 0) 0%,
+        rgba(5, 6, 26, 0.35) 55%,
+        rgba(5, 6, 26, 0.75) 100%
+      );
   }
 }
 

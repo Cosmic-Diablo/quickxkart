@@ -45,3 +45,5 @@ test-results/
 
 # MSW (worker is generated)
 public/mockServiceWorker.js
+
+.vercel

@@ -685,7 +685,7 @@ async function main() {
     if (existing) {
       console.log(`⚠️  Product exists: ${sp.slug}`);
       if (firstProductId === null) {
-        const v = await prisma.productVariant.findFirst({ where: { productId: existing.id } });
+        const v = await prisma.productvariant.findFirst({ where: { productId: existing.id } });
         if (v) {
           firstProductId = existing.id;
           firstVariantId = v.id;
@@ -717,7 +717,7 @@ async function main() {
         fabric: sp.fabric ?? null,
         tags: sp.tags,
         isFeatured: sp.isFeatured,
-        variants: {
+        productvariant: {
           create: sp.variants.map((v) => ({
             sku: v.sku,
             size: v.size,
@@ -727,7 +727,7 @@ async function main() {
             additionalPrice: v.additionalPrice ?? 0,
           })),
         },
-        images: {
+        productimage: {
           create: sp.images.map((img, idx) => ({
             url: img.url,
             cloudinaryId: img.cloudinaryId,
@@ -736,12 +736,12 @@ async function main() {
           })),
         },
       },
-      include: { variants: true },
+      include: { productvariant: true },
     });
-    console.log(`✅ Product: ${created.name} (${created.variants.length} variants)`);
+    console.log(`✅ Product: ${created.name} (${created.productvariant.length} variants)`);
 
-    if (firstProductId === null && created.variants.length > 0) {
-      const v = created.variants[0]!;
+    if (firstProductId === null && created.productvariant.length > 0) {
+      const v = created.productvariant[0]!;
       firstProductId = created.id;
       firstVariantId = v.id;
       firstVariantSku = v.sku;

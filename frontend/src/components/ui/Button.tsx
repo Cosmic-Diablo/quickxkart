@@ -2,9 +2,11 @@ import {
   forwardRef,
   useEffect,
   useRef,
+  type AnchorHTMLAttributes,
   type ButtonHTMLAttributes,
   type ReactNode,
 } from 'react';
+import { Link, type LinkProps } from 'react-router-dom';
 import { gsap } from '@/lib/gsap';
 import { cn } from '@/lib/cn';
 import { prefersReducedMotion } from '@/lib/lenis';
@@ -12,7 +14,7 @@ import { prefersReducedMotion } from '@/lib/lenis';
 type Variant = 'primary' | 'secondary' | 'ghost' | 'gold' | 'danger' | 'glass';
 type Size = 'sm' | 'md' | 'lg';
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface CommonButtonProps {
   variant?: Variant;
   size?: Size;
   isLoading?: boolean;
@@ -22,7 +24,29 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   noMagnetic?: boolean;
   /** Full-width container. */
   block?: boolean;
+  className?: string;
+  children?: ReactNode;
 }
+
+type NativeButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, keyof CommonButtonProps | 'type'> & {
+  type?: 'button' | 'submit' | 'reset';
+  to?: undefined;
+  href?: undefined;
+};
+type RouterLinkProps = Omit<LinkProps, keyof CommonButtonProps | 'to'> & {
+  /** When provided, renders a react-router <Link> styled as a Button. */
+  to: LinkProps['to'];
+  href?: undefined;
+  type?: undefined;
+};
+type AnchorProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, keyof CommonButtonProps | 'href'> & {
+  /** When provided, renders an <a> styled as a Button (external links). */
+  href: string;
+  to?: undefined;
+  type?: undefined;
+};
+
+export type ButtonProps = CommonButtonProps & (NativeButtonProps | RouterLinkProps | AnchorProps);
 
 const variantStyles: Record<Variant, string> = {
   primary:
@@ -52,37 +76,30 @@ const Spinner = () => (
   />
 );
 
-export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  {
-    variant = 'primary',
-    size = 'md',
-    isLoading = false,
-    leftIcon,
-    rightIcon,
-    noMagnetic = false,
-    block = false,
-    className,
-    children,
-    disabled,
-    type = 'button',
-    onMouseLeave,
-    onMouseMove,
-    ...rest
-  },
-  ref
-) {
-  const localRef = useRef<HTMLButtonElement | null>(null);
-  const innerRef = useRef<HTMLSpanElement | null>(null);
+const buttonShellClass = (variant: Variant, size: Size, block: boolean, className?: string) =>
+  cn(
+    'magnetic-host relative inline-flex items-center justify-center font-[family-name:var(--font-body)] font-medium tracking-wide',
+    'transition-[color,background-color,border-color,box-shadow,filter] duration-300 ease-out',
+    'disabled:opacity-50 disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:cursor-not-allowed',
+    'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-brand-magenta)]',
+    sizeStyles[size],
+    variantStyles[variant],
+    block && 'w-full',
+    className
+  );
 
-  // Combine forwarded + local ref
+/**
+ * useMagnetic — applies the magnetic-hover effect to the host element.
+ * Shared between the <button>, <a>, and <Link> render branches so all three
+ * feel identical. Auto-skips on touch / reduced motion / noMagnetic.
+ */
+function useMagnetic(
+  hostRef: React.RefObject<HTMLElement | null>,
+  innerRef: React.RefObject<HTMLSpanElement | null>,
+  noMagnetic: boolean
+): void {
   useEffect(() => {
-    if (typeof ref === 'function') ref(localRef.current);
-    else if (ref) (ref as { current: HTMLButtonElement | null }).current = localRef.current;
-  }, [ref]);
-
-  // Magnetic effect — cursor-following translate on hover.
-  useEffect(() => {
-    const el = localRef.current;
+    const el = hostRef.current;
     const inner = innerRef.current;
     if (!el || !inner) return;
     if (noMagnetic) return;
@@ -98,10 +115,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       const rect = el.getBoundingClientRect();
       const dx = e.clientX - (rect.left + rect.width / 2);
       const dy = e.clientY - (rect.top + rect.height / 2);
-      // Outer translate: subtle magnetism (max 18px)
       xTo(dx * 0.25);
       yTo(dy * 0.4);
-      // Inner content drifts slightly more — depth illusion
       ixTo(dx * 0.12);
       iyTo(dy * 0.18);
     };
@@ -115,32 +130,137 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       el.removeEventListener('mousemove', onMove);
       el.removeEventListener('mouseleave', onLeave);
     };
-  }, [noMagnetic]);
+  }, [noMagnetic, hostRef, innerRef]);
+}
 
+interface ButtonInnerProps {
+  isLoading: boolean;
+  leftIcon: ReactNode;
+  rightIcon: ReactNode;
+  children: ReactNode;
+  innerRef: React.RefObject<HTMLSpanElement | null>;
+}
+function ButtonInner({ isLoading, leftIcon, rightIcon, children, innerRef }: ButtonInnerProps) {
+  return (
+    <span ref={innerRef} className="inline-flex items-center gap-[inherit] pointer-events-none">
+      {isLoading ? <Spinner /> : leftIcon}
+      <span>{children}</span>
+      {rightIcon}
+    </span>
+  );
+}
+
+/**
+ * Polymorphic Button.
+ *
+ *   <Button onClick={...}>...</Button>      → <button>
+ *   <Button to="/products">...</Button>     → <Link> (react-router)
+ *   <Button href="https://x.com">...</Button> → <a target="_blank" rel="..."> if external
+ *
+ * Always renders a single focusable element. Never wrap this in another Link;
+ * doing so creates nested interactive elements and produces a redundant tab stop.
+ */
+/** Strip Button-specific props from any rest spread so they never leak to the DOM. */
+const PRESENTATION_KEYS = [
+  'variant', 'size', 'isLoading', 'leftIcon', 'rightIcon',
+  'noMagnetic', 'block', 'className', 'children',
+] as const;
+function stripPresentationProps<T extends Record<string, unknown>>(o: T): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const k in o) {
+    if (!(PRESENTATION_KEYS as readonly string[]).includes(k)) out[k] = o[k];
+  }
+  return out;
+}
+
+export const Button = forwardRef<HTMLElement, ButtonProps>(function Button(props, ref) {
+  const {
+    variant = 'primary',
+    size = 'md',
+    isLoading = false,
+    leftIcon,
+    rightIcon,
+    noMagnetic = false,
+    block = false,
+    className,
+    children,
+  } = props;
+
+  const innerRef = useRef<HTMLSpanElement | null>(null);
+  const hostRef = useRef<HTMLElement | null>(null);
+
+  // Combine forwarded + local ref
+  useEffect(() => {
+    if (typeof ref === 'function') ref(hostRef.current);
+    else if (ref) (ref as { current: HTMLElement | null }).current = hostRef.current;
+  }, [ref]);
+
+  useMagnetic(hostRef, innerRef, noMagnetic);
+
+  const shell = buttonShellClass(variant, size, block, className);
+  const inner = (
+    <ButtonInner isLoading={isLoading} leftIcon={leftIcon} rightIcon={rightIcon} innerRef={innerRef}>
+      {children}
+    </ButtonInner>
+  );
+
+  // ── Anchor (external href) ────────────────────────────────────────────────
+  if ('href' in props && props.href !== undefined) {
+    const { href, target, rel, ...rest } = props as AnchorProps;
+    const isExternal = /^https?:/.test(href);
+    const safeRest = stripPresentationProps(rest as Record<string, unknown>);
+    return (
+      <a
+        ref={(el) => { hostRef.current = el; }}
+        href={href}
+        target={target ?? (isExternal ? '_blank' : undefined)}
+        rel={rel ?? (isExternal ? 'noopener noreferrer' : undefined)}
+        className={shell}
+        aria-disabled={isLoading || undefined}
+        {...(safeRest as AnchorHTMLAttributes<HTMLAnchorElement>)}
+      >
+        {inner}
+      </a>
+    );
+  }
+
+  // ── Router Link (internal `to`) ──────────────────────────────────────────
+  if ('to' in props && props.to !== undefined) {
+    const { to, ...rest } = props as RouterLinkProps;
+    const safeRest = stripPresentationProps(rest as Record<string, unknown>);
+    return (
+      <Link
+        ref={(el) => { hostRef.current = el; }}
+        to={to}
+        className={shell}
+        aria-disabled={isLoading || undefined}
+        {...(safeRest as Omit<LinkProps, 'to' | 'className'>)}
+      >
+        {inner}
+      </Link>
+    );
+  }
+
+  // ── Native button (default) ──────────────────────────────────────────────
+  const {
+    type = 'button',
+    disabled,
+    onMouseMove,
+    onMouseLeave,
+    ...rest
+  } = props as NativeButtonProps;
+  const safeRest = stripPresentationProps(rest as Record<string, unknown>);
   return (
     <button
-      ref={localRef}
+      ref={(el) => { hostRef.current = el; }}
       type={type}
       disabled={disabled || isLoading}
-      className={cn(
-        'magnetic-host relative inline-flex items-center justify-center font-[family-name:var(--font-body)] font-medium tracking-wide',
-        'transition-[color,background-color,border-color,box-shadow,filter] duration-300 ease-out',
-        'disabled:opacity-50 disabled:cursor-not-allowed',
-        'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-brand-magenta)]',
-        sizeStyles[size],
-        variantStyles[variant],
-        block && 'w-full',
-        className
-      )}
+      className={shell}
       onMouseMove={onMouseMove}
       onMouseLeave={onMouseLeave}
-      {...rest}
+      {...(safeRest as ButtonHTMLAttributes<HTMLButtonElement>)}
     >
-      <span ref={innerRef} className="inline-flex items-center gap-[inherit] pointer-events-none">
-        {isLoading ? <Spinner /> : leftIcon}
-        <span>{children}</span>
-        {rightIcon}
-      </span>
+      {inner}
     </button>
   );
 });
