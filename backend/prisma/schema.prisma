@@ -7,11 +7,18 @@ datasource db {
   provider = "mysql"
 }
 
-model address {
-  id        Int          @id @default(autoincrement())
+// =============================================================================
+// MODELS
+// Model identifiers are PascalCase to match TS code (`prisma.cartItem`).
+// `@@map(...)` preserves the original lowercase table name in MySQL,
+// so the DB layout is unchanged.
+// =============================================================================
+
+model Address {
+  id        Int         @id @default(autoincrement())
   userId    Int
   label     String?
-  type      address_type @default(HOME)
+  type      AddressType @default(HOME)
   fullName  String
   phone     String
   line1     String
@@ -19,52 +26,55 @@ model address {
   city      String
   state     String
   pincode   String
-  isDefault Boolean      @default(false)
-  user      user         @relation(fields: [userId], references: [id], onDelete: Cascade, map: "Address_userId_fkey")
-  order     order[]
+  isDefault Boolean     @default(false)
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade, map: "Address_userId_fkey")
+  orders    Order[]
 
   @@index([userId], map: "Address_userId_idx")
+  @@map("address")
 }
 
-model cartitem {
-  id             Int            @id @default(autoincrement())
-  userId         Int
-  productId      Int
-  variantId      Int
-  quantity       Int            @default(1)
-  addedAt        DateTime       @default(now())
-  product        product        @relation(fields: [productId], references: [id], map: "CartItem_productId_fkey")
-  user           user           @relation(fields: [userId], references: [id], onDelete: Cascade, map: "CartItem_userId_fkey")
-  productvariant productvariant @relation(fields: [variantId], references: [id], map: "CartItem_variantId_fkey")
+model CartItem {
+  id        Int            @id @default(autoincrement())
+  userId    Int
+  productId Int
+  variantId Int
+  quantity  Int            @default(1)
+  addedAt   DateTime       @default(now())
+  product   Product        @relation(fields: [productId], references: [id], map: "CartItem_productId_fkey")
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade, map: "CartItem_userId_fkey")
+  variant   ProductVariant @relation(fields: [variantId], references: [id], map: "CartItem_variantId_fkey")
 
   @@unique([userId, variantId], map: "CartItem_userId_variantId_key")
   @@index([productId], map: "CartItem_productId_fkey")
   @@index([userId], map: "CartItem_userId_idx")
   @@index([variantId], map: "CartItem_variantId_fkey")
+  @@map("cartitem")
 }
 
-model category {
-  id             Int        @id @default(autoincrement())
-  name           String
-  slug           String     @unique(map: "Category_slug_key")
-  parentId       Int?
-  description    String?    @db.Text
-  imageUrl       String?
-  isActive       Boolean    @default(true)
-  sortOrder      Int        @default(0)
-  category       category?  @relation("categoryTocategory", fields: [parentId], references: [id], map: "Category_parentId_fkey")
-  other_category category[] @relation("categoryTocategory")
-  product        product[]
-  coupon         coupon[]   @relation("couponcategories")
+model Category {
+  id          Int        @id @default(autoincrement())
+  name        String
+  slug        String     @unique(map: "Category_slug_key")
+  parentId    Int?
+  description String?    @db.Text
+  imageUrl    String?
+  isActive    Boolean    @default(true)
+  sortOrder   Int        @default(0)
+  parent      Category?  @relation("categoryTocategory", fields: [parentId], references: [id], map: "Category_parentId_fkey")
+  children    Category[] @relation("categoryTocategory")
+  products    Product[]
+  coupons     Coupon[]   @relation("couponcategories")
 
   @@index([parentId], map: "Category_parentId_idx")
   @@index([slug], map: "Category_slug_idx")
+  @@map("category")
 }
 
-model coupon {
+model Coupon {
   id            Int           @id @default(autoincrement())
   code          String        @unique(map: "Coupon_code_key")
-  type          coupon_type
+  type          CouponType
   value         Int
   minOrderValue Int           @default(0)
   maxDiscount   Int?
@@ -76,167 +86,175 @@ model coupon {
   isActive      Boolean       @default(true)
   description   String?       @db.Text
   createdAt     DateTime      @default(now())
-  updatedAt     DateTime
-  couponusage   couponusage[]
-  order         order[]
-  category      category[]    @relation("couponcategories")
+  updatedAt     DateTime @updatedAt
+  usages        CouponUsage[]
+  orders        Order[]
+  categories    Category[]    @relation("couponcategories")
 
   @@index([code], map: "Coupon_code_idx")
   @@index([isActive], map: "Coupon_isActive_idx")
+  @@map("coupon")
 }
 
-model couponusage {
+model CouponUsage {
   id              Int      @id @default(autoincrement())
   couponId        Int
   userId          Int
   orderId         Int      @unique(map: "CouponUsage_orderId_key")
   discountApplied Int
   createdAt       DateTime @default(now())
-  coupon          coupon   @relation(fields: [couponId], references: [id], map: "CouponUsage_couponId_fkey")
-  order           order    @relation(fields: [orderId], references: [id], map: "CouponUsage_orderId_fkey")
-  user            user     @relation(fields: [userId], references: [id], map: "CouponUsage_userId_fkey")
+  coupon          Coupon   @relation(fields: [couponId], references: [id], map: "CouponUsage_couponId_fkey")
+  order           Order    @relation(fields: [orderId], references: [id], map: "CouponUsage_orderId_fkey")
+  user            User     @relation(fields: [userId], references: [id], map: "CouponUsage_userId_fkey")
 
   @@index([couponId, userId], map: "CouponUsage_couponId_userId_idx")
   @@index([userId], map: "CouponUsage_userId_fkey")
+  @@map("couponusage")
 }
 
-model importjob {
-  id            Int              @id @default(autoincrement())
-  createdById   Int
-  filename      String
-  totalRows     Int              @default(0)
-  successCount  Int              @default(0)
-  errorCount    Int              @default(0)
-  status        importjob_status @default(PENDING)
-  errors        Json?
-  createdAt     DateTime         @default(now())
-  completedAt   DateTime?
-  user          user             @relation(fields: [createdById], references: [id], map: "ImportJob_createdById_fkey")
-  importjobitem importjobitem[]
+model ImportJob {
+  id           Int               @id @default(autoincrement())
+  createdById  Int
+  filename     String
+  totalRows    Int               @default(0)
+  successCount Int               @default(0)
+  errorCount   Int               @default(0)
+  status       ImportJobStatus   @default(PENDING)
+  errors       Json?
+  createdAt    DateTime          @default(now())
+  completedAt  DateTime?
+  user         User              @relation(fields: [createdById], references: [id], map: "ImportJob_createdById_fkey")
+  items        ImportJobItem[]
 
   @@index([createdById], map: "ImportJob_createdById_idx")
   @@index([status], map: "ImportJob_status_idx")
+  @@map("importjob")
 }
 
-model importjobitem {
-  id        Int                  @id @default(autoincrement())
+model ImportJobItem {
+  id        Int                 @id @default(autoincrement())
   jobId     Int
   productId Int?
   rowNumber Int
   sku       String
-  status    importjobitem_status
-  error     String?              @db.Text
-  createdAt DateTime             @default(now())
-  importjob importjob            @relation(fields: [jobId], references: [id], onDelete: Cascade, map: "ImportJobItem_jobId_fkey")
-  product   product?             @relation(fields: [productId], references: [id], map: "ImportJobItem_productId_fkey")
+  status    ImportJobItemStatus
+  error     String?             @db.Text
+  createdAt DateTime            @default(now())
+  job       ImportJob           @relation(fields: [jobId], references: [id], onDelete: Cascade, map: "ImportJobItem_jobId_fkey")
+  product   Product?            @relation(fields: [productId], references: [id], map: "ImportJobItem_productId_fkey")
 
   @@index([jobId], map: "ImportJobItem_jobId_idx")
   @@index([productId], map: "ImportJobItem_productId_fkey")
+  @@map("importjobitem")
 }
 
-model order {
-  id                 Int                    @id @default(autoincrement())
+model Order {
+  id                 Int                  @id @default(autoincrement())
   userId             Int
   addressId          Int
-  status             order_status           @default(PENDING)
+  status             OrderStatus          @default(PENDING)
   subtotal           Int
   gstAmount          Int
-  discountAmount     Int                    @default(0)
-  shippingAmount     Int                    @default(0)
+  discountAmount     Int                  @default(0)
+  shippingAmount     Int                  @default(0)
   total              Int
-  paymentStatus      order_paymentStatus    @default(PENDING)
+  paymentStatus      OrderPaymentStatus   @default(PENDING)
   paymentRef         String?
-  notes              String?                @db.Text
-  paymentProvider    order_paymentProvider?
-  razorpayOrderId    String?                @unique(map: "Order_razorpayOrderId_key")
+  notes              String?              @db.Text
+  paymentProvider    OrderPaymentProvider?
+  razorpayOrderId    String?              @unique(map: "Order_razorpayOrderId_key")
   razorpayPaymentId  String?
   razorpaySignature  String?
   couponId           Int?
   couponCode         String?
-  couponDiscount     Int                    @default(0)
+  couponDiscount     Int                  @default(0)
   trackingNumber     String?
   trackingUrl        String?
   shippedAt          DateTime?
   deliveredAt        DateTime?
   cancelledAt        DateTime?
   cancellationReason String?
-  createdAt          DateTime               @default(now())
-  updatedAt          DateTime
-  couponusage        couponusage?
-  address            address                @relation(fields: [addressId], references: [id], map: "Order_addressId_fkey")
-  coupon             coupon?                @relation(fields: [couponId], references: [id], map: "Order_couponId_fkey")
-  user               user                   @relation(fields: [userId], references: [id], map: "Order_userId_fkey")
-  orderitem          orderitem[]
-  orderstatushistory orderstatushistory[]
-  payment            payment[]
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime @updatedAt
+  couponUsage        CouponUsage?
+  address            Address              @relation(fields: [addressId], references: [id], map: "Order_addressId_fkey")
+  coupon             Coupon?              @relation(fields: [couponId], references: [id], map: "Order_couponId_fkey")
+  user               User                 @relation(fields: [userId], references: [id], map: "Order_userId_fkey")
+  items              OrderItem[]
+  statusHistory      OrderStatusHistory[]
+  payments           Payment[]
 
   @@index([addressId], map: "Order_addressId_fkey")
   @@index([couponId], map: "Order_couponId_idx")
   @@index([createdAt], map: "Order_createdAt_idx")
   @@index([status], map: "Order_status_idx")
   @@index([userId], map: "Order_userId_idx")
+  @@map("order")
 }
 
-model orderitem {
-  id             Int            @id @default(autoincrement())
-  orderId        Int
-  productId      Int
-  variantId      Int
-  productName    String
-  variantSku     String
-  size           String
-  color          String
-  quantity       Int
-  unitPrice      Int
-  gstRate        Int
-  gstAmount      Int
-  total          Int
-  order          order          @relation(fields: [orderId], references: [id], onDelete: Cascade, map: "OrderItem_orderId_fkey")
-  product        product        @relation(fields: [productId], references: [id], map: "OrderItem_productId_fkey")
-  productvariant productvariant @relation(fields: [variantId], references: [id], map: "OrderItem_variantId_fkey")
-  review         review?
+model OrderItem {
+  id          Int            @id @default(autoincrement())
+  orderId     Int
+  productId   Int
+  variantId   Int
+  productName String
+  variantSku  String
+  size        String
+  color       String
+  quantity    Int
+  unitPrice   Int
+  gstRate     Int
+  gstAmount   Int
+  total       Int
+  order       Order          @relation(fields: [orderId], references: [id], onDelete: Cascade, map: "OrderItem_orderId_fkey")
+  product     Product        @relation(fields: [productId], references: [id], map: "OrderItem_productId_fkey")
+  variant     ProductVariant @relation(fields: [variantId], references: [id], map: "OrderItem_variantId_fkey")
+  review      Review?
 
   @@index([orderId], map: "OrderItem_orderId_idx")
   @@index([productId], map: "OrderItem_productId_fkey")
   @@index([variantId], map: "OrderItem_variantId_fkey")
+  @@map("orderitem")
 }
 
-model orderstatushistory {
+model OrderStatusHistory {
   id          Int                            @id @default(autoincrement())
   orderId     Int
-  fromStatus  orderstatushistory_fromStatus?
-  toStatus    orderstatushistory_toStatus
+  fromStatus  OrderStatusHistoryFromStatus?
+  toStatus    OrderStatusHistoryToStatus
   changedById Int?
   notes       String?                        @db.Text
   createdAt   DateTime                       @default(now())
-  user        user?                          @relation(fields: [changedById], references: [id], map: "OrderStatusHistory_changedById_fkey")
-  order       order                          @relation(fields: [orderId], references: [id], onDelete: Cascade, map: "OrderStatusHistory_orderId_fkey")
+  changedBy   User?                          @relation(fields: [changedById], references: [id], map: "OrderStatusHistory_changedById_fkey")
+  order       Order                          @relation(fields: [orderId], references: [id], onDelete: Cascade, map: "OrderStatusHistory_orderId_fkey")
 
   @@index([changedById], map: "OrderStatusHistory_changedById_fkey")
   @@index([orderId], map: "OrderStatusHistory_orderId_idx")
+  @@map("orderstatushistory")
 }
 
-model payment {
-  id                Int              @id @default(autoincrement())
+model Payment {
+  id                Int             @id @default(autoincrement())
   orderId           Int
-  provider          payment_provider
+  provider          PaymentProviderEnum
   providerOrderId   String?
   providerPaymentId String?
   signature         String?
   amountPaise       Int
-  status            payment_status   @default(PENDING)
-  webhookEventId    String?          @unique(map: "Payment_webhookEventId_key")
+  status            PaymentStatus   @default(PENDING)
+  webhookEventId    String?         @unique(map: "Payment_webhookEventId_key")
   rawPayload        Json?
-  createdAt         DateTime         @default(now())
-  updatedAt         DateTime
-  order             order            @relation(fields: [orderId], references: [id], onDelete: Cascade, map: "Payment_orderId_fkey")
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime @updatedAt
+  order             Order           @relation(fields: [orderId], references: [id], onDelete: Cascade, map: "Payment_orderId_fkey")
 
   @@index([orderId], map: "Payment_orderId_idx")
   @@index([providerPaymentId], map: "Payment_providerPaymentId_idx")
   @@index([status], map: "Payment_status_idx")
+  @@map("payment")
 }
 
-model product {
+model Product {
   id               Int              @id @default(autoincrement())
   slug             String           @unique(map: "Product_slug_key")
   name             String
@@ -245,8 +263,8 @@ model product {
   categoryId       Int
   basePrice        Int
   discountedPrice  Int?
-  gstRate          product_gstRate  @default(RATE_12)
-  gender           product_gender   @default(UNISEX)
+  gstRate          GstRate          @default(RATE_12)
+  gender           Gender           @default(UNISEX)
   material         String?
   fabric           String?
   careInstructions String?          @db.Text
@@ -258,24 +276,25 @@ model product {
   averageRating    Float            @default(0)
   reviewCount      Int              @default(0)
   createdAt        DateTime         @default(now())
-  updatedAt        DateTime
-  cartitem         cartitem[]
-  importjobitem    importjobitem[]
-  orderitem        orderitem[]
-  category         category         @relation(fields: [categoryId], references: [id], map: "Product_categoryId_fkey")
-  productimage     productimage[]
-  productvariant   productvariant[]
-  review           review[]
-  wishlistitem     wishlistitem[]
+  updatedAt        DateTime @updatedAt
+  cartItems        CartItem[]
+  importItems      ImportJobItem[]
+  orderItems       OrderItem[]
+  category         Category         @relation(fields: [categoryId], references: [id], map: "Product_categoryId_fkey")
+  images           ProductImage[]
+  variants         ProductVariant[]
+  reviews          Review[]
+  wishlistItems    WishlistItem[]
 
   @@index([categoryId], map: "Product_categoryId_idx")
   @@index([isActive, isDeleted], map: "Product_isActive_isDeleted_idx")
   @@index([isFeatured], map: "Product_isFeatured_idx")
   @@index([slug], map: "Product_slug_idx")
   @@fulltext([name, description, brand, tags], map: "product_search_idx")
+  @@map("product")
 }
 
-model productimage {
+model ProductImage {
   id           Int     @id @default(autoincrement())
   productId    Int
   cloudinaryId String
@@ -283,45 +302,48 @@ model productimage {
   altText      String?
   sortOrder    Int     @default(0)
   isPrimary    Boolean @default(false)
-  product      product @relation(fields: [productId], references: [id], onDelete: Cascade, map: "ProductImage_productId_fkey")
+  product      Product @relation(fields: [productId], references: [id], onDelete: Cascade, map: "ProductImage_productId_fkey")
 
   @@index([productId], map: "ProductImage_productId_idx")
+  @@map("productimage")
 }
 
-model productvariant {
-  id              Int                   @id @default(autoincrement())
+model ProductVariant {
+  id              Int            @id @default(autoincrement())
   productId       Int
-  sku             String                @unique(map: "ProductVariant_sku_key")
-  size            productvariant_size
+  sku             String         @unique(map: "ProductVariant_sku_key")
+  size            Size
   color           String
   colorHex        String?
-  stock           Int                   @default(0)
-  status          productvariant_status @default(ACTIVE)
+  stock           Int            @default(0)
+  status          VariantStatus  @default(ACTIVE)
   weight          Float?
-  additionalPrice Int                   @default(0)
-  cartitem        cartitem[]
-  orderitem       orderitem[]
-  product         product               @relation(fields: [productId], references: [id], onDelete: Cascade, map: "ProductVariant_productId_fkey")
+  additionalPrice Int            @default(0)
+  cartItems       CartItem[]
+  orderItems      OrderItem[]
+  product         Product        @relation(fields: [productId], references: [id], onDelete: Cascade, map: "ProductVariant_productId_fkey")
 
   @@index([productId], map: "ProductVariant_productId_idx")
   @@index([sku], map: "ProductVariant_sku_idx")
   @@index([status], map: "ProductVariant_status_idx")
+  @@map("productvariant")
 }
 
-model refreshtoken {
+model RefreshToken {
   id        Int      @id @default(autoincrement())
   tokenHash String   @unique(map: "RefreshToken_tokenHash_key")
   userId    Int
   expiresAt DateTime
   createdAt DateTime @default(now())
   revoked   Boolean  @default(false)
-  user      user     @relation(fields: [userId], references: [id], onDelete: Cascade, map: "RefreshToken_userId_fkey")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade, map: "RefreshToken_userId_fkey")
 
   @@index([expiresAt], map: "RefreshToken_expiresAt_idx")
   @@index([userId], map: "RefreshToken_userId_idx")
+  @@map("refreshtoken")
 }
 
-model review {
+model Review {
   id          Int           @id @default(autoincrement())
   productId   Int
   userId      Int
@@ -329,36 +351,38 @@ model review {
   rating      Int
   title       String?
   comment     String?       @db.Text
-  status      review_status @default(PENDING)
+  status      ReviewStatus  @default(PENDING)
   createdAt   DateTime      @default(now())
-  updatedAt   DateTime
-  orderitem   orderitem     @relation(fields: [orderItemId], references: [id], map: "Review_orderItemId_fkey")
-  product     product       @relation(fields: [productId], references: [id], map: "Review_productId_fkey")
-  user        user          @relation(fields: [userId], references: [id], map: "Review_userId_fkey")
-  reviewimage reviewimage[]
+  updatedAt   DateTime @updatedAt
+  orderItem   OrderItem     @relation(fields: [orderItemId], references: [id], map: "Review_orderItemId_fkey")
+  product     Product       @relation(fields: [productId], references: [id], map: "Review_productId_fkey")
+  user        User          @relation(fields: [userId], references: [id], map: "Review_userId_fkey")
+  images      ReviewImage[]
 
   @@unique([userId, productId], map: "Review_userId_productId_key")
   @@index([productId], map: "Review_productId_idx")
   @@index([status], map: "Review_status_idx")
+  @@map("review")
 }
 
-model reviewimage {
+model ReviewImage {
   id           Int    @id @default(autoincrement())
   reviewId     Int
   cloudinaryId String
   url          String
-  review       review @relation(fields: [reviewId], references: [id], onDelete: Cascade, map: "ReviewImage_reviewId_fkey")
+  review       Review @relation(fields: [reviewId], references: [id], onDelete: Cascade, map: "ReviewImage_reviewId_fkey")
 
   @@index([reviewId], map: "ReviewImage_reviewId_idx")
+  @@map("reviewimage")
 }
 
-model user {
+model User {
   id                     Int                  @id @default(autoincrement())
   email                  String               @unique(map: "User_email_key")
   passwordHash           String?
   name                   String
   phone                  String?
-  role                   user_role            @default(CUSTOMER)
+  role                   Role                 @default(CUSTOMER)
   isVerified             Boolean              @default(false)
   isDeleted              Boolean              @default(false)
   deletedAt              DateTime?
@@ -369,62 +393,59 @@ model user {
   resetPasswordOtp       String?
   resetPasswordOtpExpiry DateTime?
   createdAt              DateTime             @default(now())
-  updatedAt              DateTime
-  address                address[]
-  cartitem               cartitem[]
-  couponusage            couponusage[]
-  importjob              importjob[]
-  order                  order[]
-  orderstatushistory     orderstatushistory[]
-  refreshtoken           refreshtoken[]
-  review                 review[]
-  wishlistitem           wishlistitem[]
+  updatedAt              DateTime @updatedAt
+  addresses              Address[]
+  cartItems              CartItem[]
+  couponUsages           CouponUsage[]
+  importJobs             ImportJob[]
+  orders                 Order[]
+  statusChanges          OrderStatusHistory[]
+  refreshTokens          RefreshToken[]
+  reviews                Review[]
+  wishlistItems          WishlistItem[]
 
   @@index([email], map: "User_email_idx")
   @@index([isDeleted], map: "User_isDeleted_idx")
+  @@map("user")
 }
 
-model wishlistitem {
+model WishlistItem {
   id        Int      @id @default(autoincrement())
   userId    Int
   productId Int
   createdAt DateTime @default(now())
-  product   product  @relation(fields: [productId], references: [id], map: "WishlistItem_productId_fkey")
-  user      user     @relation(fields: [userId], references: [id], onDelete: Cascade, map: "WishlistItem_userId_fkey")
+  product   Product  @relation(fields: [productId], references: [id], map: "WishlistItem_productId_fkey")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade, map: "WishlistItem_userId_fkey")
 
   @@unique([userId, productId], map: "WishlistItem_userId_productId_key")
   @@index([productId], map: "WishlistItem_productId_fkey")
   @@index([userId], map: "WishlistItem_userId_idx")
+  @@map("wishlistitem")
 }
 
-enum coupon_type {
-  PERCENTAGE
-  FLAT
-  FREE_SHIPPING
-}
+// =============================================================================
+// ENUMS
+// PascalCase to match TS code (`import { OrderStatus } from '@prisma/client'`).
+// MySQL stores enums inline by column, so the @@map name is informational.
+// =============================================================================
 
-enum orderstatushistory_fromStatus {
-  PENDING
-  CONFIRMED
-  PROCESSING
-  SHIPPED
-  DELIVERED
-  CANCELLED
-  REFUNDED
-}
-
-enum payment_provider {
-  RAZORPAY
-  COD
-}
-
-enum address_type {
+enum AddressType {
   HOME
   OFFICE
   OTHER
+
+  @@map("address_type")
 }
 
-enum order_status {
+enum CouponType {
+  PERCENTAGE
+  FLAT
+  FREE_SHIPPING
+
+  @@map("coupon_type")
+}
+
+enum OrderStatus {
   PENDING
   CONFIRMED
   PROCESSING
@@ -432,9 +453,11 @@ enum order_status {
   DELIVERED
   CANCELLED
   REFUNDED
+
+  @@map("order_status")
 }
 
-enum orderstatushistory_toStatus {
+enum OrderStatusHistoryFromStatus {
   PENDING
   CONFIRMED
   PROCESSING
@@ -442,9 +465,55 @@ enum orderstatushistory_toStatus {
   DELIVERED
   CANCELLED
   REFUNDED
+
+  @@map("orderstatushistory_fromStatus")
 }
 
-enum productvariant_size {
+enum OrderStatusHistoryToStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+
+  @@map("orderstatushistory_toStatus")
+}
+
+enum OrderPaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+
+  @@map("order_paymentStatus")
+}
+
+enum OrderPaymentProvider {
+  RAZORPAY
+  COD
+
+  @@map("order_paymentProvider")
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+
+  @@map("payment_status")
+}
+
+enum PaymentProviderEnum {
+  RAZORPAY
+  COD
+
+  @@map("payment_provider")
+}
+
+enum Size {
   XS
   S
   M
@@ -453,65 +522,62 @@ enum productvariant_size {
   XXL
   XXXL
   FREE_SIZE
+
+  @@map("productvariant_size")
 }
 
-enum importjobitem_status {
-  CREATED
-  UPDATED
-  FAILED
+enum VariantStatus {
+  ACTIVE
+  OUT_OF_STOCK
+  DISCONTINUED
+
+  @@map("productvariant_status")
 }
 
-enum user_role {
-  CUSTOMER
-  ADMIN
-}
-
-enum importjob_status {
+enum ImportJobStatus {
   PENDING
   PROCESSING
   COMPLETED
   FAILED
+
+  @@map("importjob_status")
 }
 
-enum payment_status {
-  PENDING
-  PAID
+enum ImportJobItemStatus {
+  CREATED
+  UPDATED
   FAILED
-  REFUNDED
+
+  @@map("importjobitem_status")
 }
 
-enum productvariant_status {
-  ACTIVE
-  OUT_OF_STOCK
-  DISCONTINUED
-}
-
-enum review_status {
+enum ReviewStatus {
   PENDING
   APPROVED
   REJECTED
+
+  @@map("review_status")
 }
 
-enum product_gstRate {
+enum GstRate {
   RATE_5
   RATE_12
+
+  @@map("product_gstRate")
 }
 
-enum order_paymentStatus {
-  PENDING
-  PAID
-  FAILED
-  REFUNDED
-}
-
-enum product_gender {
+enum Gender {
   MALE
   FEMALE
   UNISEX
   KIDS
+
+  @@map("product_gender")
 }
 
-enum order_paymentProvider {
-  RAZORPAY
-  COD
+enum Role {
+  CUSTOMER
+  ADMIN
+
+  @@map("user_role")
 }
