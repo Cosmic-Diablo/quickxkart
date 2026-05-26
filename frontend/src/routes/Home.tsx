@@ -525,7 +525,7 @@ export default function Home() {
   return (
     <>
       <Seo
-        title="Premium Indian Fashion · Wear the Statement"
+        title="QuickXKart · Premium Indian Fashion · Wear the Statement"
         bareTitle
         description="QuickXKart — 100,000+ styles in ethnic, western & fusion fashion. Indian craft, global edge. COD, free returns, same-day dispatch."
         canonical="/"

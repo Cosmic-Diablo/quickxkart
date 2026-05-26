@@ -19,6 +19,7 @@ import { Navbar } from './Navbar';
 import { MobileNav } from './MobileNav';
 import { Footer } from './Footer';
 import { PageTransition } from './PageTransition';
+import { InstallPrompt } from './InstallPrompt';
 
 interface RootLayoutProps {
   /** Routed content. Task 18 will pass <Outlet /> here. */
@@ -124,6 +125,7 @@ export function RootLayout({
       <CartDrawer />
       <QuickViewModal />
       <ToastViewport />
+      <InstallPrompt />
     </ErrorBoundary>
   );
 }

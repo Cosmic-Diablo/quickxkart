@@ -6,3 +6,4 @@ export { PageTransition } from './PageTransition';
 export { Logo } from './Logo';
 export { CustomCursor } from './CustomCursor';
 export { RouteBoundary } from './RouteBoundary';
+export { InstallPrompt } from './InstallPrompt';
