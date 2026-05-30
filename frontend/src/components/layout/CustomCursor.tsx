@@ -8,7 +8,8 @@ type CursorMode = 'default' | 'hover' | 'view' | 'click' | 'text';
 /**
  * CustomCursor — desktop pointer replacement.
  *
- * - Default: 8px magenta dot
+ * - Default: 12px magenta dot (bright white outline + glow) with an always-visible
+ *   trailing ring — kept high-contrast so it stays locatable on the dark theme
  * - Hover (interactive elements): 32px ring outline, mix-blend-mode: difference
  * - View ("VIEW" text on product images)
  * - Click: brief scale-down flash
@@ -106,15 +107,15 @@ export function CustomCursor() {
           height: ringSize(mode),
           marginLeft: `calc(${ringSize(mode)} / -2)`,
           marginTop:  `calc(${ringSize(mode)} / -2)`,
-          opacity: mode === 'default' ? 0 : 1,
+          opacity: mode === 'default' ? 0.75 : 1,
           background:
             mode === 'view'  ? 'rgba(212, 0, 106, 0.95)' :
             mode === 'click' ? 'rgba(255, 255, 255, 0.15)' :
             'transparent',
           borderColor:
             mode === 'view'  ? 'transparent' :
-            mode === 'hover' ? 'rgba(255, 255, 255, 0.85)' :
-            'rgba(255, 255, 255, 0.4)',
+            mode === 'hover' ? 'rgba(255, 255, 255, 0.9)' :
+            'rgba(255, 255, 255, 0.7)',
         }}
       >
         {mode === 'view' && (
@@ -128,11 +129,14 @@ export function CustomCursor() {
       <div
         ref={dotRef}
         aria-hidden
-        className="pointer-events-none fixed left-0 top-0 z-[2001] -ml-[4px] -mt-[4px] h-2 w-2 rounded-full bg-[color:var(--color-brand-magenta)]"
+        className="pointer-events-none fixed left-0 top-0 z-[2001] -ml-[6px] -mt-[6px] h-3 w-3 rounded-full bg-[color:var(--color-brand-magenta)]"
         style={{
           opacity: mode === 'view' ? 0 : 1,
           transform: mode === 'click' ? 'scale(0.6)' : 'scale(1)',
           transition: 'opacity 200ms ease, transform 150ms ease',
+          // Bright white ring + magenta glow keeps the click point visible on any
+          // background (the dark theme was swallowing the old 8px solid dot).
+          boxShadow: '0 0 0 2px rgba(255,255,255,0.95), 0 0 12px 3px rgba(212,0,106,0.9)',
         }}
       />
     </>
