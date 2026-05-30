@@ -6,7 +6,7 @@ const SECTIONS = [
     title: '1. Acceptance of Terms',
     content: `By accessing or using the QuickXKart website, mobile application, or any related services (collectively, the "Platform"), you agree to be bound by these Terms of Service ("Terms"). If you do not agree to these Terms, you must not use the Platform.
 
-These Terms constitute a legally binding agreement between you and QuickXKart Retail Pvt. Ltd., a company incorporated in India under the Companies Act, 2013, with registered office at Koramangala, Bengaluru – 560 034, Karnataka.`,
+These Terms constitute a legally binding agreement between you and QuickXKart Private Limited (CIN: U47912UW2026PTC249762), a company incorporated in India under the Companies Act, 2013, with registered office at Desk No. WSA006, B-128, First Floor, Sector-2, Noida, Gautam Buddha Nagar, Uttar Pradesh – 201301.`,
   },
   {
     title: '2. Eligibility',
@@ -20,7 +20,7 @@ By creating an account, you represent and warrant that all information you provi
   {
     title: '3. Account Registration & Security',
     content: `• You are responsible for maintaining the confidentiality of your account credentials
-• You must notify us immediately at support@quickxkart.com of any unauthorised use of your account
+• You must notify us immediately at management@quickxkart.com of any unauthorised use of your account
 • We reserve the right to suspend or terminate accounts that violate these Terms, engage in fraudulent activity, or abuse our platform
 • One person may not maintain multiple accounts; duplicate accounts are subject to immediate termination`,
   },
@@ -50,7 +50,7 @@ By creating an account, you represent and warrant that all information you provi
   },
   {
     title: '7. Intellectual Property',
-    content: `All content on the Platform — including text, images, logos, trademarks, and software — is the exclusive property of QuickXKart Retail Pvt. Ltd. or its licensors. You may not reproduce, distribute, modify, or create derivative works without our prior written consent.
+    content: `All content on the Platform — including text, images, logos, trademarks, and software — is the exclusive property of QuickXKart Private Limited or its licensors. You may not reproduce, distribute, modify, or create derivative works without our prior written consent.
 
 Product images provided by artisan partners remain their intellectual property; we hold a license to display them on the Platform.`,
   },
@@ -63,15 +63,15 @@ Product images provided by artisan partners remain their intellectual property; 
   },
   {
     title: '9. Governing Law & Dispute Resolution',
-    content: `These Terms are governed by the laws of India. Any dispute arising under or in connection with these Terms shall be subject to the exclusive jurisdiction of the courts in Bengaluru, Karnataka, India.
+    content: `These Terms are governed by the laws of India. Any dispute arising under or in connection with these Terms shall be subject to the exclusive jurisdiction of the courts in Gautam Buddha Nagar, Uttar Pradesh, India.
 
-We encourage you to contact us first at support@quickxkart.com; most disputes can be resolved without litigation. If mediation fails, disputes shall be resolved by arbitration in accordance with the Arbitration and Conciliation Act, 1996.`,
+We encourage you to contact us first at management@quickxkart.com; most disputes can be resolved without litigation. If mediation fails, disputes shall be resolved by arbitration in accordance with the Arbitration and Conciliation Act, 1996.`,
   },
   {
     title: '10. Changes to Terms',
     content: `We may amend these Terms at any time. We will provide at least 14 days' notice of material changes via email or site notification. Continued use of the Platform after the effective date of changes constitutes your acceptance of the revised Terms.
 
-For questions about these Terms, contact legal@quickxkart.com.`,
+For questions about these Terms, contact management@quickxkart.com.`,
   },
 ];
 

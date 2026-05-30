@@ -54,7 +54,7 @@ You can manage cookie preferences in your browser settings at any time.`,
 • Marketing data: until you unsubscribe or withdraw consent
 • Support tickets: 2 years
 
-You may request deletion of your account and personal data by emailing privacy@quickxkart.com. Legal retention obligations may prevent full deletion of certain records.`,
+You may request deletion of your account and personal data by emailing management@quickxkart.com. Legal retention obligations may prevent full deletion of certain records.`,
   },
   {
     title: '6. Your Rights',
@@ -66,7 +66,7 @@ You may request deletion of your account and personal data by emailing privacy@q
 • Data portability — receive a machine-readable copy of your data
 • Lodge a complaint with the Data Protection Board of India
 
-To exercise any of these rights, contact: privacy@quickxkart.com`,
+To exercise any of these rights, contact: management@quickxkart.com`,
   },
   {
     title: '7. Security',
@@ -77,7 +77,7 @@ To exercise any of these rights, contact: privacy@quickxkart.com`,
 • Regular penetration testing and security audits
 • Two-factor authentication available for your account
 
-No internet transmission is 100% secure. If you become aware of any security incident, please notify security@quickxkart.com immediately.`,
+No internet transmission is 100% secure. If you become aware of any security incident, please notify management@quickxkart.com immediately.`,
   },
   {
     title: '8. Children\'s Privacy',
@@ -92,9 +92,9 @@ No internet transmission is 100% secure. If you become aware of any security inc
     content: `For any privacy-related questions or to exercise your data rights:
 
 Data Protection Officer
-QuickXKart Retail Pvt. Ltd.
-Koramangala, Bengaluru – 560 034, Karnataka, India
-Email: privacy@quickxkart.com
+QuickXKart Private Limited
+Desk No. WSA006, B-128, First Floor, Sector-2, Noida, Gautam Buddha Nagar, Uttar Pradesh – 201301, India
+Email: management@quickxkart.com
 Phone: +91 80 4567 8900 (Mon–Fri, 10 AM – 6 PM IST)`,
   },
 ];
@@ -114,7 +114,7 @@ export default function Privacy() {
               Effective date: 1 January 2026 · Last updated: 11 May 2026
             </p>
             <p className="mt-2 max-w-[600px] text-[color:var(--color-text-secondary)]">
-              QuickXKart Retail Pvt. Ltd. ("we", "us", "our") is committed to protecting your privacy. This policy explains what data we collect, how we use it, and your rights.
+              QuickXKart Private Limited ("we", "us", "our") is committed to protecting your privacy. This policy explains what data we collect, how we use it, and your rights.
             </p>
           </RevealOnScroll>
         </div>

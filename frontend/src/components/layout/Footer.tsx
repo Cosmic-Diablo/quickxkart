@@ -194,7 +194,7 @@ export function Footer({ className }: FooterProps) {
             className="text-[12px]"
             style={{ color: 'var(--color-text-muted)' }}
           >
-            © {year} QuickXKart Retail Pvt. Ltd. All rights reserved.
+            © {year} QuickXKart Private Limited. All rights reserved.
           </p>
           <p
             className="text-label-mono"

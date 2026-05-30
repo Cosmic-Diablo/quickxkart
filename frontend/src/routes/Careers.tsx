@@ -7,7 +7,7 @@ const OPEN_ROLES = [
     title: 'Senior Frontend Engineer',
     team: 'Engineering',
     type: 'Full-time · Remote-friendly',
-    location: 'Bengaluru / Remote',
+    location: 'Noida / Remote',
     desc: 'Help us build the most visually stunning fashion experience in India. You\'ll work with React, Three.js, GSAP, and cutting-edge WebGL — and you\'ll have the creative freedom to push boundaries.',
     skills: ['React', 'TypeScript', 'Three.js / WebGL', 'GSAP', 'Tailwind CSS'],
   },
@@ -15,7 +15,7 @@ const OPEN_ROLES = [
     title: 'Backend Engineer (Node.js)',
     team: 'Engineering',
     type: 'Full-time · Hybrid',
-    location: 'Bengaluru',
+    location: 'Noida',
     desc: 'Scale our Express + Prisma + MySQL backend to handle 100,000+ SKUs and millions of orders. You\'ll architect high-performance APIs, own data pipelines, and collaborate with a world-class team.',
     skills: ['Node.js', 'TypeScript', 'Prisma ORM', 'MySQL', 'Redis'],
   },
@@ -23,7 +23,7 @@ const OPEN_ROLES = [
     title: 'Product Designer (UI/UX)',
     team: 'Design',
     type: 'Full-time · Remote-friendly',
-    location: 'Bengaluru / Remote',
+    location: 'Noida / Remote',
     desc: 'Shape the future of Indian fashion e-commerce. Design pixel-perfect interfaces, prototype interactions, and collaborate directly with engineers to bring the "Festive Futurism" vision to life.',
     skills: ['Figma', 'Motion Design', 'Design Systems', 'User Research', 'Prototyping'],
   },
@@ -31,7 +31,7 @@ const OPEN_ROLES = [
     title: 'Category Manager – Ethnic Wear',
     team: 'Business',
     type: 'Full-time · On-site',
-    location: 'Bengaluru',
+    location: 'Noida',
     desc: 'Own the Ethnic Wear vertical end-to-end: supplier relationships, assortment planning, pricing strategy, and seasonal campaigns. You\'ll directly impact revenue for our fastest-growing category.',
     skills: ['Category Management', 'Vendor Relations', 'Data Analysis', 'Merchandising'],
   },
@@ -39,7 +39,7 @@ const OPEN_ROLES = [
     title: 'Growth Marketing Manager',
     team: 'Marketing',
     type: 'Full-time · Hybrid',
-    location: 'Bengaluru',
+    location: 'Noida',
     desc: 'Drive user acquisition, retention, and revenue growth across channels — SEO, paid ads, influencer, email, and more. Own the full funnel from awareness to repeat purchase.',
     skills: ['Performance Marketing', 'SEO/SEM', 'Analytics', 'Email Marketing', 'A/B Testing'],
   },
@@ -135,7 +135,7 @@ export default function Careers() {
                     </div>
                   </div>
                   <div className="shrink-0">
-                    <a href={`mailto:careers@quickxkart.com?subject=Application: ${role.title}`}>
+                    <a href={`mailto:management@quickxkart.com?subject=Application: ${role.title}`}>
                       <Button size="sm">Apply Now</Button>
                     </a>
                   </div>
@@ -157,7 +157,7 @@ export default function Careers() {
               We're always looking for exceptional talent. Send us your CV and tell us how you'd contribute.
             </p>
             <div className="mt-6">
-              <a href="mailto:careers@quickxkart.com">
+              <a href="mailto:management@quickxkart.com">
                 <Button size="lg" variant="secondary">Send Open Application</Button>
               </a>
             </div>

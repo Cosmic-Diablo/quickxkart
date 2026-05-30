@@ -24,7 +24,7 @@ const CONTACT_CARDS = [
       </svg>
     ),
     title: 'Email Us',
-    info: 'support@quickxkart.com',
+    info: 'management@quickxkart.com',
     sub: 'We reply within 24 hours',
   },
   {
@@ -35,8 +35,8 @@ const CONTACT_CARDS = [
       </svg>
     ),
     title: 'Visit Us',
-    info: 'Koramangala, Bengaluru',
-    sub: 'Karnataka – 560 034, India',
+    info: 'Sector-2, Noida',
+    sub: 'Gautam Buddha Nagar, UP – 201301, India',
   },
 ];
 

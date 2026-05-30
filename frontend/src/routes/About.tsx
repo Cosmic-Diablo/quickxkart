@@ -52,10 +52,10 @@ const STATS = [
 ];
 
 const TEAM = [
-  { name: 'Aryan Mehta', role: 'Co-founder & CEO', img: 'https://picsum.photos/seed/aryan/200/200' },
-  { name: 'Priya Sharma', role: 'Co-founder & CPO', img: 'https://picsum.photos/seed/priya/200/200' },
-  { name: 'Rohan Gupta', role: 'CTO', img: 'https://picsum.photos/seed/rohan/200/200' },
-  { name: 'Ananya Iyer', role: 'Head of Design', img: 'https://picsum.photos/seed/ananya/200/200' },
+  { name: 'Rohit Kumar', role: 'Co-founder & CEO', img: 'https://picsum.photos/seed/rohit/200/200' },
+  { name: 'Vineet Negi', role: 'Co-founder', img: 'https://picsum.photos/seed/vineet/200/200' },
+  { name: 'Rishabh', role: 'CTO', img: 'https://picsum.photos/seed/rishabh/200/200' },
+  { name: 'Shubham Antil', role: 'COO', img: 'https://picsum.photos/seed/shubham/200/200' },
 ];
 
 export default function About() {
