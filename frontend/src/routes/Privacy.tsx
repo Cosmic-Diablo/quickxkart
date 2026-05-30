@@ -95,7 +95,7 @@ Data Protection Officer
 QuickXKart Private Limited
 Desk No. WSA006, B-128, First Floor, Sector-2, Noida, Gautam Buddha Nagar, Uttar Pradesh – 201301, India
 Email: management@quickxkart.com
-Phone: +91 80 4567 8900 (Mon–Fri, 10 AM – 6 PM IST)`,
+Phone: +91 92176 58829 (Mon–Fri, 10 AM – 6 PM IST)`,
   },
 ];
 

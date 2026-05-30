@@ -13,7 +13,7 @@ const CONTACT_CARDS = [
       </svg>
     ),
     title: 'Phone Support',
-    info: '+91 80 4567 8900',
+    info: '+91 92176 58829',
     sub: 'Mon–Sat, 9 AM – 7 PM IST',
   },
   {
