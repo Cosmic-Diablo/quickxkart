@@ -1,6 +1,7 @@
 import { useLocation } from 'react-router-dom';
 import { type ReactNode, useEffect } from 'react';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
+import { getLenis } from '@/lib/lenis';
 
 /**
  * Wraps routed content in an ErrorBoundary whose React identity is reset on
@@ -15,6 +16,7 @@ export function RouteBoundary({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     window.scrollTo(0, 0);
+    getLenis()?.scrollTo(0, { immediate: true });
   }, [location.pathname]);
 
   return <ErrorBoundary key={location.pathname}>{children}</ErrorBoundary>;

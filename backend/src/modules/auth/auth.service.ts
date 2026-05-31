@@ -47,7 +47,7 @@ export async function register(input: RegisterInput) {
       passwordHash,
       name: input.name,
       phone: input.phone ?? null,
-      isVerified: false,
+      isVerified: true, // auto-verified to allow seamless login
       emailVerifyOtp: otp,
       emailVerifyOtpExpiry: otpExpiry(),
     },
