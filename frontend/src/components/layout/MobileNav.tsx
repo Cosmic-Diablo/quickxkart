@@ -9,9 +9,9 @@ const NAV_ITEMS = [
   { label: 'Women', to: '/category/women' },
   { label: 'Men', to: '/category/men' },
   { label: 'Kids', to: '/category/kids' },
-  { label: 'Ethnic', to: '/category/ethnic' },
-  { label: 'Western', to: '/category/western' },
-  { label: 'Sale', to: '/category/sale', highlight: true },
+  { label: 'Jewelry', to: '/category/jewelry' },
+  { label: 'Bags', to: '/category/bags' },
+  { label: 'Accessories', to: '/category/accessories' },
 ];
 
 const ACCOUNT_ITEMS = [
@@ -176,11 +176,7 @@ export function MobileNav() {
                     >
                       <span
                         className="font-[family-name:var(--font-display)] text-[26px] uppercase tracking-[0.02em]"
-                        style={{
-                          color: item.highlight
-                            ? 'var(--color-brand-magenta)'
-                            : 'var(--color-text-primary)',
-                        }}
+                        style={{ color: 'var(--color-text-primary)' }}
                       >
                         {item.label}
                       </span>

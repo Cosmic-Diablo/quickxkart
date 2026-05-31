@@ -10,9 +10,14 @@ export const categoriesApi = {
   },
 
   async getBySlug(slug: string): Promise<Category> {
-    const res = await apiClient.get<ApiSuccess<Category>>(
+    // The endpoint returns `{ category, products }` — CategoryPage only needs the
+    // category record (it fetches products separately via useProducts), and it
+    // relies on `category.id` to filter. Unwrap the inner `category` so that id
+    // is present; otherwise the categoryId filter is dropped and every category
+    // page shows the same global product list.
+    const res = await apiClient.get<ApiSuccess<{ category: Category; products: unknown[] }>>(
       `/categories/${encodeURIComponent(slug)}`
     );
-    return unwrap(res);
+    return unwrap(res).category;
   },
 };

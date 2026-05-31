@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useCategories } from '@/hooks/useProducts';
 import { useUIStore } from '@/store/uiStore';
@@ -118,8 +118,12 @@ function CategoryNode({
 function FiltersBody() {
   const { data: categories } = useCategories();
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  // Category selection is route-based (/category/<slug>), not a query param, so
+  // the active state follows the current category page.
+  const { slug: routeSlug } = useParams<{ slug: string }>();
 
-  const selectedCategory = params.get('category');
+  const selectedCategory = routeSlug ?? null;
   const selectedSizes = useMemo(() => params.getAll('size'), [params]);
   const selectedColors = useMemo(() => params.getAll('color'), [params]);
   const minPriceStr = params.get('minPrice');
@@ -194,7 +198,9 @@ function FiltersBody() {
               key={cat.id}
               node={cat}
               selectedSlug={selectedCategory}
-              onSelect={(slug) => updateParam('category', slug)}
+              onSelect={(slug) => {
+                if (slug) navigate(`/category/${slug}`);
+              }}
             />
           ))}
         </ul>

@@ -12,6 +12,8 @@ interface ProductImageGalleryProps {
   overlay?: React.ReactNode;
   /** Notifies parent when active image changes (used by FabricRipple). */
   onActiveImageChange?: (index: number, container: HTMLDivElement | null) => void;
+  /** Selected colour's photo — when it matches a gallery image, jump to it. */
+  activeImageUrl?: string | null;
 }
 
 const SWIPE_THRESHOLD = 60;
@@ -22,6 +24,7 @@ export function ProductImageGallery({
   className,
   overlay,
   onActiveImageChange,
+  activeImageUrl,
 }: ProductImageGalleryProps) {
   const [active, setActive] = useState(0);
   const [zoomed, setZoomed] = useState(false);
@@ -34,6 +37,17 @@ export function ProductImageGallery({
   useEffect(() => {
     onActiveImageChange?.(active, containerRef.current);
   }, [active, onActiveImageChange]);
+
+  // When the shopper picks a colour, jump the gallery to that colour's photo
+  // (if it's one of the gallery images).
+  useEffect(() => {
+    if (!activeImageUrl) return;
+    const idx = images
+      .slice()
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .findIndex((im) => (im.url ?? im.cloudinaryId) === activeImageUrl);
+    if (idx >= 0) setActive(idx);
+  }, [activeImageUrl, images]);
 
   const goTo = (idx: number) => {
     if (sorted.length === 0) return;
@@ -75,7 +89,7 @@ export function ProductImageGallery({
           {current && (
             <motion.img
               key={current.id}
-              src={cloudinaryUrl(current.cloudinaryId, { width: 1200, crop: 'fill' }) ?? ''}
+              src={cloudinaryUrl(current.url ?? current.cloudinaryId, { width: 1200, crop: 'fill' }) ?? ''}
               alt={current.altText ?? productName}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1, scale: zoomed ? 1.6 : 1 }}
@@ -137,7 +151,7 @@ export function ProductImageGallery({
               )}
             >
               <img
-                src={cloudinaryUrl(img.cloudinaryId, { width: 144, crop: 'fill' }) ?? ''}
+                src={cloudinaryUrl(img.url ?? img.cloudinaryId, { width: 144, crop: 'fill' }) ?? ''}
                 alt={img.altText ?? `${productName} thumbnail ${i + 1}`}
                 className="h-full w-full object-cover"
                 loading="lazy"

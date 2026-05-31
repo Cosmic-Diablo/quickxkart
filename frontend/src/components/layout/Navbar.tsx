@@ -53,9 +53,9 @@ const NAV_LINKS = [
   { label: 'Women', to: '/category/women' },
   { label: 'Men', to: '/category/men' },
   { label: 'Kids', to: '/category/kids' },
-  { label: 'Ethnic', to: '/category/ethnic' },
-  { label: 'Western', to: '/category/western' },
-  { label: 'Sale', to: '/category/sale', highlight: true },
+  { label: 'Jewelry', to: '/category/jewelry' },
+  { label: 'Bags', to: '/category/bags' },
+  { label: 'Accessories', to: '/category/accessories' },
 ];
 
 const SCROLL_THRESHOLD = 80; // PRD §8.1
@@ -190,10 +190,8 @@ export function Navbar({ className }: NavbarProps) {
                 className={({ isActive }) =>
                   cn(
                     'group relative inline-flex items-center px-4 py-2.5 text-[14px] font-medium tracking-wide transition-colors',
-                    link.highlight
-                      ? 'text-[color:var(--color-brand-magenta)] hover:text-[color:var(--color-brand-magenta-light)]'
-                      : 'text-[color:var(--color-text-secondary)] hover:text-white',
-                    isActive && !link.highlight && 'text-white'
+                    'text-[color:var(--color-text-secondary)] hover:text-white',
+                    isActive && 'text-white'
                   )
                 }
                 end={false}

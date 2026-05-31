@@ -14,7 +14,18 @@ export async function listProducts(query: ProductListQuery) {
   };
 
   // Filters
-  if (query.categoryId) where.categoryId = query.categoryId;
+  // Category rollup: when a top-level category is requested, include products
+  // assigned to any of its (active) subcategories too, so e.g. /category/jewelry
+  // aggregates Necklaces/Earrings/… while /category/jewelry-necklaces stays exact.
+  if (query.categoryId) {
+    const children = await prisma.category.findMany({
+      where: { parentId: query.categoryId, isActive: true },
+      select: { id: true },
+    });
+    where.categoryId = children.length
+      ? { in: [query.categoryId, ...children.map((c) => c.id)] }
+      : query.categoryId;
+  }
   if (query.brand) where.brand = { contains: query.brand };
   if (query.minPrice || query.maxPrice) {
     where.basePrice = {

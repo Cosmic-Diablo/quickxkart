@@ -315,6 +315,7 @@ model ProductVariant {
   size            Size
   color           String
   colorHex        String?
+  imageUrl        String?        @db.VarChar(500)
   stock           Int            @default(0)
   status          VariantStatus  @default(ACTIVE)
   weight          Float?

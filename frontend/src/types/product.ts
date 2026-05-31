@@ -37,6 +37,8 @@ export interface ProductVariant {
   size: Size;
   color: string;
   colorHex: string | null;
+  /** Per-colour product photo (CDN URL); drives the colour swatch + gallery. */
+  imageUrl: string | null;
   stock: number;
   status: VariantStatus;
   weight: number | null;

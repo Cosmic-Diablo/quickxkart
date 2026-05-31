@@ -70,15 +70,27 @@ export function ProductVariantSelector({
                 onClick={() => handleColorPick(v.color)}
                 aria-label={`Color ${v.color}`}
                 aria-pressed={active}
+                title={v.color}
                 whileTap={{ scale: 0.92 }}
                 className={cn(
-                  'relative h-8 w-8 rounded-full border transition-shadow',
+                  // Image swatches read better a touch larger; keep round.
+                  'relative h-9 w-9 overflow-hidden rounded-full border transition-shadow',
                   active
                     ? 'ring-2 ring-[color:var(--color-brand-magenta)] ring-offset-2 ring-offset-[color:var(--color-bg-mid)] border-white/30'
                     : 'border-white/15 hover:border-white/40'
                 )}
-                style={{ backgroundColor: v.colorHex ?? '#888' }}
-              />
+                style={v.imageUrl ? undefined : { backgroundColor: v.colorHex ?? '#888' }}
+              >
+                {v.imageUrl && (
+                  <img
+                    src={v.imageUrl}
+                    alt={v.color}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                    draggable={false}
+                  />
+                )}
+              </motion.button>
             );
           })}
         </div>
