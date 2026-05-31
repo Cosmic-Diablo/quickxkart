@@ -97,7 +97,7 @@ function NotFound() {
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3">
           <Button to="/" size="md" noMagnetic>Back to Home</Button>
-          <Button to="/category/sale" variant="secondary" size="md" noMagnetic>Shop Sale</Button>
+          <Button to="/category/jewelry" variant="secondary" size="md" noMagnetic>Shop Jewelry</Button>
           <Button to="/search" variant="ghost" size="md" noMagnetic>Search</Button>
         </div>
       </div>

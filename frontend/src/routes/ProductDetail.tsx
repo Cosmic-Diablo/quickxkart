@@ -246,6 +246,7 @@ export default function ProductDetail() {
         <ProductImageGallery
           images={product.images ?? []}
           productName={product.name}
+          activeImageUrl={selectedVariant?.imageUrl ?? null}
         />
 
         {/* Right: Info */}

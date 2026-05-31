@@ -36,10 +36,14 @@ export function buildPaginationMeta(
   page: number,
   limit: number,
 ) {
+  const totalPages = Math.ceil(total / limit);
   return {
     total,
     page,
     limit,
-    totalPages: Math.ceil(total / limit),
+    totalPages,
+    // `nextPage` is consumed by the frontend's infinite-query `getNextPageParam`.
+    // Null on the last page so "Load More" / `hasNextPage` resolves correctly.
+    nextPage: page < totalPages ? page + 1 : null,
   };
 }

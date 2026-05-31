@@ -50,9 +50,19 @@ export async function getCategoryBySlug(
 
   const skip = (page - 1) * limit;
 
+  // Roll up subcategory products so a parent category aggregates its children.
+  const categoryIds = category.children.length
+    ? [category.id, ...category.children.map((c) => c.id)]
+    : [category.id];
+  const productWhere = {
+    categoryId: { in: categoryIds },
+    isActive: true,
+    isDeleted: false,
+  } as const;
+
   const [products, total] = await Promise.all([
     prisma.product.findMany({
-      where: { categoryId: category.id, isActive: true, isDeleted: false },
+      where: productWhere,
       skip,
       take: limit,
       orderBy: { createdAt: 'desc' },
@@ -64,9 +74,7 @@ export async function getCategoryBySlug(
         },
       },
     }),
-    prisma.product.count({
-      where: { categoryId: category.id, isActive: true, isDeleted: false },
-    }),
+    prisma.product.count({ where: productWhere }),
   ]);
 
   return {

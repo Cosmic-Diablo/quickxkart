@@ -6,9 +6,9 @@ const SHOP_LINKS = [
   { label: 'Women', to: '/category/women' },
   { label: 'Men', to: '/category/men' },
   { label: 'Kids', to: '/category/kids' },
-  { label: 'Ethnic', to: '/category/ethnic' },
-  { label: 'Western', to: '/category/western' },
-  { label: 'Sale', to: '/category/sale' },
+  { label: 'Jewelry', to: '/category/jewelry' },
+  { label: 'Bags', to: '/category/bags' },
+  { label: 'Accessories', to: '/category/accessories' },
 ];
 
 const HELP_LINKS = [
