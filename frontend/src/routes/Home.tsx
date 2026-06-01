@@ -1,4 +1,4 @@
-import { useEffect, useRef, lazy, Suspense } from 'react';
+import { useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { gsap, ScrollTrigger } from '@/lib/gsap';
 import { prefersReducedMotion } from '@/lib/lenis';
@@ -248,7 +248,19 @@ function NewArrivalsPinned() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
+  // useLayoutEffect (NOT useEffect) is load-bearing here. `pin: true` makes
+  // ScrollTrigger wrap this <section> in a `.pin-spacer` div and move the
+  // section inside it — reparenting it outside React's knowledge. React still
+  // tracks the section as a direct child of the page-content div, so on
+  // navigation it calls `contentDiv.removeChild(section)` synchronously in the
+  // commit/mutation phase. A useEffect cleanup is *passive* (deferred to after
+  // that phase), so `ctx.revert()` would un-wrap the spacer too late and React
+  // throws `NotFoundError: removeChild ... not a child of this node`. A
+  // useLayoutEffect cleanup runs synchronously *before* the deletion, so the
+  // spacer is gone and the section is back under contentDiv when React removes
+  // it. (`pinType: 'transform'` does NOT avoid the spacer — pinSpacing still
+  // creates it — so timing, not pinType, is the real fix.)
+  useLayoutEffect(() => {
     if (prefersReducedMotion() || isLoading || !items || items.length === 0) return;
 
     const section = sectionRef.current;
@@ -265,11 +277,7 @@ function NewArrivalsPinned() {
         scrollTrigger: {
           trigger: section,
           pin: true,
-          // pinType: 'transform' uses CSS transforms instead of position-fixed
-          // pin-spacer reparenting. Critical for React 19 compatibility — the
-          // default 'fixed' pinType injects a wrapper div around the pinned
-          // section, which races with React's reconciler when sibling sections
-          // mount/unmount conditionally and surfaces as insertBefore crashes.
+          // Transform-based pinning plays nicely with Lenis's transform scroll.
           pinType: 'transform',
           scrub: 1,
           start: 'top top',
