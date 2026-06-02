@@ -165,6 +165,7 @@ export default function Checkout() {
   const [step, setStep] = useState<Step>('address');
   const [selectedAddressId, setSelectedAddressId] = useState<number | null>(null);
   const [showAddressModal, setShowAddressModal] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<'RAZORPAY' | 'COD'>('RAZORPAY');
 
   const { data: addresses, isLoading: addrLoading } = useQuery({
     queryKey: queryKeys.user.addresses,
@@ -192,17 +193,25 @@ export default function Checkout() {
   });
 
   const placeOrder = useMutation({
-    mutationFn: () =>
+    mutationFn: (payMethod: 'RAZORPAY' | 'COD') =>
       ordersApi.placeOrder({
         addressId: selectedAddressId!,
-        paymentProvider: 'RAZORPAY',
+        paymentProvider: payMethod,
       }),
   });
 
   const handleConfirmPay = async () => {
     if (!selectedAddressId) return;
     try {
-      const order = await placeOrder.mutateAsync();
+      const order = await placeOrder.mutateAsync(paymentMethod);
+      
+      if (paymentMethod === 'COD') {
+        toast.success('Order placed successfully!', 'Your Cash on Delivery order has been confirmed.');
+        queryClient.invalidateQueries({ queryKey: queryKeys.cart });
+        navigate(`/order-success/${order.id}`);
+        return;
+      }
+
       const payOrder = await paymentsApi.createPaymentOrder({ orderId: order.id });
 
       await openRazorpayCheckout({
@@ -225,7 +234,7 @@ export default function Checkout() {
         },
       });
     } catch (err) {
-      toast.error('Payment could not start', getApiErrorMessage(err));
+      toast.error('Could not complete order', getApiErrorMessage(err));
     }
   };
 
@@ -396,12 +405,80 @@ export default function Checkout() {
                 transition={{ duration: 0.25 }}
               >
                 <h2 className="font-[family-name:var(--font-editorial)] text-xl text-white">
-                  Payment
+                  Select Payment Method
                 </h2>
-                <p className="mt-3 text-[color:var(--color-text-secondary)]">
-                  You'll be redirected to Razorpay's secure payment page. We
-                  accept cards, UPI, netbanking and wallets.
-                </p>
+                
+                <div className="mt-6 flex flex-col gap-4">
+                  {/* Prepaid Razorpay Option */}
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod('RAZORPAY')}
+                    className={cn(
+                      'flex items-start gap-4 rounded-lg border p-5 text-left transition-all',
+                      paymentMethod === 'RAZORPAY'
+                        ? 'border-[color:var(--color-brand-magenta)] bg-[color:var(--color-brand-magenta)]/5'
+                        : 'border-white/10 hover:border-white/20 hover:bg-white/[0.02]'
+                    )}
+                  >
+                    <div className={cn(
+                      'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border',
+                      paymentMethod === 'RAZORPAY'
+                        ? 'border-[color:var(--color-brand-magenta)] bg-[color:var(--color-brand-magenta)]'
+                        : 'border-white/30'
+                    )}>
+                      {paymentMethod === 'RAZORPAY' && (
+                        <span className="h-2 w-2 rounded-full bg-white" />
+                      )}
+                    </div>
+                    <div className="flex-1">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-white">Pay Online (Prepaid)</span>
+                        <span className="rounded bg-[color:var(--color-brand-magenta)]/15 px-2 py-0.5 text-[10px] font-medium tracking-wider text-[color:var(--color-brand-magenta-light)] uppercase">Fastest</span>
+                      </div>
+                      <p className="mt-1 text-[13px] text-[color:var(--color-text-secondary)] leading-relaxed">
+                        Pay securely using UPI, Credit/Debit Cards, Netbanking, or popular Mobile Wallets via Razorpay.
+                      </p>
+                      <div className="mt-3 flex gap-2">
+                        <span className="rounded border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] text-[color:var(--color-text-muted)]">UPI</span>
+                        <span className="rounded border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] text-[color:var(--color-text-muted)]">Cards</span>
+                        <span className="rounded border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] text-[color:var(--color-text-muted)]">Netbanking</span>
+                      </div>
+                    </div>
+                  </button>
+
+                  {/* Cash on Delivery Option */}
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod('COD')}
+                    className={cn(
+                      'flex items-start gap-4 rounded-lg border p-5 text-left transition-all',
+                      paymentMethod === 'COD'
+                        ? 'border-[color:var(--color-brand-magenta)] bg-[color:var(--color-brand-magenta)]/5'
+                        : 'border-white/10 hover:border-white/20 hover:bg-white/[0.02]'
+                    )}
+                  >
+                    <div className={cn(
+                      'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border',
+                      paymentMethod === 'COD'
+                        ? 'border-[color:var(--color-brand-magenta)] bg-[color:var(--color-brand-magenta)]'
+                        : 'border-white/30'
+                    )}>
+                      {paymentMethod === 'COD' && (
+                        <span className="h-2 w-2 rounded-full bg-white" />
+                      )}
+                    </div>
+                    <div className="flex-1">
+                      <span className="font-semibold text-white">Cash on Delivery (COD)</span>
+                      <p className="mt-1 text-[13px] text-[color:var(--color-text-secondary)] leading-relaxed">
+                        Pay with cash right at your doorstep upon delivery. No online payment required to place the order.
+                      </p>
+                      <div className="mt-2 text-[11px] text-[color:var(--color-brand-magenta-light)] font-medium">
+                        ✓ 100% Secure &amp; COD Available across India
+                      </div>
+                    </div>
+                  </button>
+                </div>
+
                 <div className="mt-8 flex justify-between">
                   <Button variant="ghost" onClick={() => setStep('review')}>
                     ← Back
@@ -410,7 +487,7 @@ export default function Checkout() {
                     onClick={handleConfirmPay}
                     isLoading={placeOrder.isPending}
                   >
-                    Confirm & Pay
+                    {paymentMethod === 'COD' ? 'Place COD Order' : 'Confirm & Pay'}
                   </Button>
                 </div>
               </motion.div>

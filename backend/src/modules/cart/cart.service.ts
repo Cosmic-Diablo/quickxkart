@@ -82,7 +82,7 @@ export async function getCart(userId: number) {
 
 export async function addToCart(
   userId: number,
-  data: { productId: number; variantId: number; quantity: number },
+  data: { productId?: number; variantId: number; quantity: number },
 ) {
   // Verify product + variant exist and are available
   const variant = await prisma.productVariant.findUnique({
@@ -94,7 +94,7 @@ export async function addToCart(
     throw new AppError(404, 'NOT_FOUND', 'Product not found');
   }
 
-  if (variant.productId !== data.productId) {
+  if (data.productId !== undefined && variant.productId !== data.productId) {
     throw new AppError(400, 'INVALID_REQUEST', 'Variant does not belong to the specified product');
   }
 
@@ -126,7 +126,7 @@ export async function addToCart(
   return prisma.cartItem.create({
     data: {
       userId,
-      productId: data.productId,
+      productId: data.productId ?? variant.productId,
       variantId: data.variantId,
       quantity: data.quantity,
     },

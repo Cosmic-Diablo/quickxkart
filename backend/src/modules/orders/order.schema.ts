@@ -4,6 +4,7 @@ export const createOrderSchema = z.object({
   addressId: z.number().int().positive('Address ID is required'),
   notes: z.string().max(500).optional().nullable(),
   couponCode: z.string().max(32).optional().nullable(),
+  paymentProvider: z.enum(['RAZORPAY', 'COD']).default('RAZORPAY'),
 });
 
 export const cancelOrderSchema = z.object({

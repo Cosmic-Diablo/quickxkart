@@ -251,9 +251,11 @@ export async function placeOrder(userId: number, data: CreateOrderInput) {
         couponDiscount: discountAmount,
         total,
         notes: data.notes ?? null,
+        paymentProvider: data.paymentProvider ?? 'RAZORPAY',
+        status: data.paymentProvider === 'COD' ? 'CONFIRMED' : 'PENDING',
         items: { create: orderItemsData },
       },
-      include: { items: true, address: true },
+      include: { items: true, address: true, user: true },
     });
 
     // Atomic coupon consume (after order exists for orderId)
@@ -261,9 +263,13 @@ export async function placeOrder(userId: number, data: CreateOrderInput) {
       await consumeCoupon(tx, couponData.id, userId, order.id, couponData.discount);
     }
 
-    // Status history: order created in PENDING
+    // Status history: order created in PENDING or CONFIRMED for COD
     await tx.orderStatusHistory.create({
-      data: { orderId: order.id, toStatus: 'PENDING', notes: 'Order placed' },
+      data: {
+        orderId: order.id,
+        toStatus: data.paymentProvider === 'COD' ? 'CONFIRMED' : 'PENDING',
+        notes: data.paymentProvider === 'COD' ? 'Order confirmed with Cash on Delivery' : 'Order placed',
+      },
     });
 
     // Clear user's cart
@@ -271,6 +277,23 @@ export async function placeOrder(userId: number, data: CreateOrderInput) {
 
     return order;
   });
+
+  // Fire-and-forget confirmation email for COD orders immediately
+  if (result.paymentProvider === 'COD') {
+    try {
+      emailService.sendOrderPlaced(result.user.email, {
+        name: result.user.name,
+        orderId: result.id,
+        totalPaise: result.total,
+        itemCount: result.items.length,
+      });
+    } catch (err) {
+      logger.error('cod_order_placed_email_failed', {
+        orderId: result.id,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
 
   return result;
 }
