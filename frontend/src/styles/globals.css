@@ -418,5 +418,13 @@
     .cursor-none-q * {
       cursor: none !important;
     }
+
+    /* Restore native cursor on text fields, selects, textareas, and iframes for peak usability */
+    .cursor-none-q input:not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]),
+    .cursor-none-q textarea,
+    .cursor-none-q select,
+    .cursor-none-q iframe {
+      cursor: auto !important;
+    }
   }
 }

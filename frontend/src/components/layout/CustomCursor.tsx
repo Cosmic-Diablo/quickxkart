@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { gsap } from '@/lib/gsap';
 import { prefersReducedMotion } from '@/lib/lenis';
 import { cn } from '@/lib/cn';
 
-type CursorMode = 'default' | 'hover' | 'view' | 'click' | 'text';
+type CursorMode = 'default' | 'hover' | 'view' | 'click' | 'text' | 'hidden';
 
 /**
  * CustomCursor — desktop pointer replacement.
@@ -13,6 +14,7 @@ type CursorMode = 'default' | 'hover' | 'view' | 'click' | 'text';
  * - Hover (interactive elements): 32px ring outline, mix-blend-mode: difference
  * - View ("VIEW" text on product images)
  * - Click: brief scale-down flash
+ * - Hidden: completely inactive (opacity: 0) on form inputs, textareas, selects, and iframes
  *
  * Hidden on touch devices (`@media pointer: coarse`) and reduced-motion.
  *
@@ -64,6 +66,16 @@ export function CustomCursor() {
     const onOver = (e: MouseEvent) => {
       const target = e.target;
       if (!(target instanceof Element)) return;
+
+      // Restore native cursor on text fields, selects, and iframes for peak usability
+      const isTextInput = target.closest('input:not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]), textarea');
+      const isSelectOrIframe = target.closest('select, iframe');
+
+      if (isTextInput || isSelectOrIframe) {
+        setMode('hidden');
+        return;
+      }
+
       const cursorAttr =
         target.closest('[data-cursor="view"]') ? 'view' :
         target.closest('[data-cursor="hover"]') ? 'hover' :
@@ -89,14 +101,14 @@ export function CustomCursor() {
 
   if (!enabled) return null;
 
-  return (
+  return createPortal(
     <>
       {/* Outer ring — animates size/opacity with mode */}
       <div
         ref={ringRef}
         aria-hidden
         className={cn(
-          'pointer-events-none fixed left-0 top-0 z-[2000]',
+          'pointer-events-none fixed left-0 top-0 z-[999999]',
           '-ml-[var(--ring-size)]/2 -mt-[var(--ring-size)]/2',
           'flex items-center justify-center rounded-full border border-white/40',
           'transition-[width,height,opacity,background-color,border-color] duration-300 ease-[var(--ease-out-expo)]',
@@ -107,12 +119,13 @@ export function CustomCursor() {
           height: ringSize(mode),
           marginLeft: `calc(${ringSize(mode)} / -2)`,
           marginTop:  `calc(${ringSize(mode)} / -2)`,
-          opacity: mode === 'default' ? 0.75 : 1,
+          opacity: mode === 'hidden' ? 0 : mode === 'default' ? 0.75 : 1,
           background:
             mode === 'view'  ? 'rgba(212, 0, 106, 0.95)' :
             mode === 'click' ? 'rgba(255, 255, 255, 0.15)' :
             'transparent',
           borderColor:
+            mode === 'hidden' ? 'transparent' :
             mode === 'view'  ? 'transparent' :
             mode === 'hover' ? 'rgba(255, 255, 255, 0.9)' :
             'rgba(255, 255, 255, 0.7)',
@@ -129,9 +142,9 @@ export function CustomCursor() {
       <div
         ref={dotRef}
         aria-hidden
-        className="pointer-events-none fixed left-0 top-0 z-[2001] -ml-[6px] -mt-[6px] h-3 w-3 rounded-full bg-[color:var(--color-brand-magenta)]"
+        className="pointer-events-none fixed left-0 top-0 z-[999999] -ml-[6px] -mt-[6px] h-3 w-3 rounded-full bg-[color:var(--color-brand-magenta)]"
         style={{
-          opacity: mode === 'view' ? 0 : 1,
+          opacity: (mode === 'view' || mode === 'hidden' || mode === 'text') ? 0 : 1,
           transform: mode === 'click' ? 'scale(0.6)' : 'scale(1)',
           transition: 'opacity 200ms ease, transform 150ms ease',
           // Bright white ring + magenta glow keeps the click point visible on any
@@ -139,12 +152,14 @@ export function CustomCursor() {
           boxShadow: '0 0 0 2px rgba(255,255,255,0.95), 0 0 12px 3px rgba(212,0,106,0.9)',
         }}
       />
-    </>
+    </>,
+    document.body
   );
 }
 
 function ringSize(mode: CursorMode): string {
   switch (mode) {
+    case 'hidden': return '0px';
     case 'view':  return '72px';
     case 'hover': return '38px';
     case 'click': return '24px';
