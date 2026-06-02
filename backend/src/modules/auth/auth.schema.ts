@@ -32,8 +32,12 @@ export const loginSchema = z.object({
 });
 
 export const verifyEmailSchema = z.object({
-  email: emailField,
-  otp: otpField,
+  // Opaque, single-use email-verification token delivered via the magic link.
+  // 32 random bytes => 64 hex chars; bounded to reject obviously bad input.
+  token: z
+    .string()
+    .trim()
+    .regex(/^[a-f0-9]{32,128}$/i, 'Invalid verification token'),
 });
 
 export const resendVerificationSchema = z.object({

@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import { prisma } from '../../config/db.js';
+import { env } from '../../config/env.js';
 import { signAccess, signRefresh, verifyRefresh } from '../../utils/jwt.js';
 import { safeCompare } from '../../utils/tokenCompare.js';
 import { AppError } from '../../middleware/errorHandler.js';
@@ -17,6 +18,7 @@ import type {
 
 const BCRYPT_COST = 12;
 const OTP_TTL_MINUTES = 10;
+const VERIFY_LINK_TTL_HOURS = 24;
 const MAX_FAILED_LOGINS = 5;
 const LOCKOUT_MINUTES = 15;
 
@@ -30,6 +32,30 @@ function otpExpiry(): Date {
   return new Date(Date.now() + OTP_TTL_MINUTES * 60 * 1000);
 }
 
+// ── Email-verification magic link ─────────────────────────────────────────────
+// We email a high-entropy token (64 hex chars) inside a link instead of a typed
+// code. Only a SHA-256 hash of the token is stored, so a DB leak can't be used
+// to verify accounts. The hash reuses the existing emailVerifyOtp column — no
+// schema migration required.
+
+function generateVerifyToken(): string {
+  return crypto.randomBytes(32).toString('hex');
+}
+
+function hashToken(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+function verifyTokenExpiry(): Date {
+  return new Date(Date.now() + VERIFY_LINK_TTL_HOURS * 60 * 60 * 1000);
+}
+
+function buildVerifyUrl(token: string, email: string): string {
+  const base = env.CLIENT_URL.replace(/\/+$/, '');
+  const params = new URLSearchParams({ token, email });
+  return `${base}/verify-email?${params.toString()}`;
+}
+
 // ── Register ────────────────────────────────────────────────────────────────
 
 export async function register(input: RegisterInput) {
@@ -39,7 +65,7 @@ export async function register(input: RegisterInput) {
   }
 
   const passwordHash = await bcrypt.hash(input.password, BCRYPT_COST);
-  const otp = generateOtp();
+  const token = generateVerifyToken();
 
   const user = await prisma.user.create({
     data: {
@@ -48,8 +74,8 @@ export async function register(input: RegisterInput) {
       name: input.name,
       phone: input.phone ?? null,
       isVerified: false,
-      emailVerifyOtp: otp,
-      emailVerifyOtpExpiry: otpExpiry(),
+      emailVerifyOtp: hashToken(token),
+      emailVerifyOtpExpiry: verifyTokenExpiry(),
     },
     select: {
       id: true,
@@ -61,7 +87,7 @@ export async function register(input: RegisterInput) {
     },
   });
 
-  emailService.sendVerifyEmail(user.email, user.name, otp);
+  emailService.sendVerifyEmail(user.email, user.name, buildVerifyUrl(token, user.email));
 
   return { user };
 }
@@ -126,20 +152,28 @@ export async function login(input: LoginInput) {
   };
 }
 
-// ── Verify Email ────────────────────────────────────────────────────────────
+// ── Verify Email (magic link) ─────────────────────────────────────────────────
 
 export async function verifyEmail(input: VerifyEmailInput) {
-  const user = await prisma.user.findUnique({ where: { email: input.email } });
-  if (!user || !user.emailVerifyOtp || !user.emailVerifyOtpExpiry) {
-    throw new AppError(400, 'INVALID_OTP', 'Invalid or expired verification code');
+  // Look the user up by the token's hash — the raw token never touches the DB.
+  const user = await prisma.user.findFirst({
+    where: { emailVerifyOtp: hashToken(input.token) },
+  });
+
+  if (!user || !user.emailVerifyOtpExpiry || user.isDeleted) {
+    throw new AppError(
+      400,
+      'INVALID_TOKEN',
+      'This verification link is invalid or has already been used.',
+    );
   }
 
   if (user.emailVerifyOtpExpiry < new Date()) {
-    throw new AppError(400, 'INVALID_OTP', 'Invalid or expired verification code');
-  }
-
-  if (!safeCompare(user.emailVerifyOtp, input.otp)) {
-    throw new AppError(400, 'INVALID_OTP', 'Invalid or expired verification code');
+    throw new AppError(
+      400,
+      'TOKEN_EXPIRED',
+      'This verification link has expired. Request a fresh one to continue.',
+    );
   }
 
   await prisma.user.update({
@@ -148,7 +182,8 @@ export async function verifyEmail(input: VerifyEmailInput) {
   });
 
   emailService.sendWelcome(user.email, user.name);
-  return { verified: true };
+  // Return the email so the client can prefill the sign-in form.
+  return { verified: true, email: user.email };
 }
 
 // ── Resend Verification ─────────────────────────────────────────────────────
@@ -158,12 +193,12 @@ export async function resendVerification(input: ResendVerificationInput) {
   // Silent on missing/already-verified to prevent enumeration
   if (!user || user.isVerified || user.isDeleted) return { sent: true };
 
-  const otp = generateOtp();
+  const token = generateVerifyToken();
   await prisma.user.update({
     where: { id: user.id },
-    data: { emailVerifyOtp: otp, emailVerifyOtpExpiry: otpExpiry() },
+    data: { emailVerifyOtp: hashToken(token), emailVerifyOtpExpiry: verifyTokenExpiry() },
   });
-  emailService.sendVerifyEmail(user.email, user.name, otp);
+  emailService.sendVerifyEmail(user.email, user.name, buildVerifyUrl(token, user.email));
   return { sent: true };
 }
 

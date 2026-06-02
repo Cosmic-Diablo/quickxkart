@@ -29,8 +29,12 @@ export const authApi = {
     return unwrap(res);
   },
 
-  async verifyEmail(input: { email: string; otp: string }): Promise<void> {
-    await apiClient.post('/auth/verify-email', input);
+  async verifyEmail(input: { token: string }): Promise<{ verified: boolean; email: string }> {
+    const res = await apiClient.post<ApiSuccess<{ verified: boolean; email: string }>>(
+      '/auth/verify-email',
+      input,
+    );
+    return unwrap(res);
   },
 
   async resendVerification(input: { email: string }): Promise<void> {

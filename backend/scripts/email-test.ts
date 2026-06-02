@@ -19,7 +19,7 @@ async function main() {
   logger.info('email_test_start', { to });
 
   emailService.sendWelcome(to, name);
-  emailService.sendVerifyEmail(to, name, '123456');
+  emailService.sendVerifyEmail(to, name, 'https://quickxkart.com/verify-email?token=smoketest&email=test%40example.com');
   emailService.sendResetPassword(to, name, '654321');
   emailService.sendOrderPlaced(to, {
     name,

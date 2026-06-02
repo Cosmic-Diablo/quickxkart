@@ -76,8 +76,8 @@ export const emailService = {
     void dispatch(to, welcomeTemplate(name));
   },
 
-  sendVerifyEmail(to: string, name: string, otp: string) {
-    void dispatch(to, verifyEmailTemplate(name, otp));
+  sendVerifyEmail(to: string, name: string, verifyUrl: string) {
+    void dispatch(to, verifyEmailTemplate(name, verifyUrl));
   },
 
   sendResetPassword(to: string, name: string, otp: string) {

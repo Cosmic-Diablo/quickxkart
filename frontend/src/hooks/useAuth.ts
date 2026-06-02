@@ -81,14 +81,30 @@ export function useLogin() {
 }
 
 export function useRegister() {
-  const setAuth = useAuthStore((s) => s.setAuth);
+  // Registration creates an UNVERIFIED user — no access token is issued until
+  // the user clicks the verification link we email them. Do NOT setAuth here;
+  // the Register page routes the user to /verify-email on success.
   return useMutation({
     mutationFn: (input: RegisterInput) => authApi.register(input),
-    onSuccess: ({ user, accessToken }) => {
-      setAuth(accessToken, user);
-      toast.success('Account created', `Welcome, ${user.name}`);
+    onSuccess: ({ user }) => {
+      toast.success('Account created', `Welcome, ${user.name}! Check your email for the verification link.`);
     },
     onError: (err) => toast.error('Registration failed', getApiErrorMessage(err)),
+  });
+}
+
+export function useVerifyEmail() {
+  return useMutation({
+    mutationFn: (input: { token: string }) => authApi.verifyEmail(input),
+    onError: (err) => toast.error('Verification failed', getApiErrorMessage(err)),
+  });
+}
+
+export function useResendVerification() {
+  return useMutation({
+    mutationFn: (input: { email: string }) => authApi.resendVerification(input),
+    onSuccess: () => toast.success('Code sent', 'Check your inbox for a fresh code'),
+    onError: (err) => toast.error('Could not resend', getApiErrorMessage(err)),
   });
 }
 

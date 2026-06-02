@@ -65,11 +65,17 @@ export default function Register() {
       }
       return;
     }
-    reg.mutate({
-      email: parsed.data.email,
-      password: parsed.data.password,
-      name: parsed.data.name,
-    });
+    reg.mutate(
+      {
+        email: parsed.data.email,
+        password: parsed.data.password,
+        name: parsed.data.name,
+      },
+      {
+        onSuccess: () =>
+          navigate(`/verify-email?email=${encodeURIComponent(parsed.data.email)}`),
+      }
+    );
   });
 
   return (

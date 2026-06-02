@@ -165,3 +165,8 @@ export function getApiErrorMessage(err: unknown, fallback = 'Something went wron
   if (err instanceof Error) return err.message;
   return fallback;
 }
+
+/** Extract the backend error code (e.g. 'EMAIL_NOT_VERIFIED') from a thrown API error. */
+export function getApiErrorCode(err: unknown): string | undefined {
+  return isApiError(err) ? err.response?.data?.error?.code : undefined;
+}

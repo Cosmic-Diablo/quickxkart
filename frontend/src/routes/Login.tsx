@@ -6,6 +6,8 @@ import { gsap } from '@/lib/gsap';
 import { prefersReducedMotion } from '@/lib/lenis';
 import { useLogin } from '@/hooks/useAuth';
 import { useAuthStore } from '@/store/authStore';
+import { getApiErrorCode } from '@/api/client';
+import { toast } from '@/store/uiStore';
 import { ParticleField } from '@/components/three/ParticleField';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { Button } from '@/components/ui/Button';
@@ -27,7 +29,9 @@ export default function Login() {
   const login = useLogin();
   const formRef = useRef<HTMLFormElement | null>(null);
 
-  const { register, handleSubmit, formState } = useForm<FormValues>();
+  const { register, handleSubmit, formState } = useForm<FormValues>({
+    defaultValues: { email: params.get('email') ?? '' },
+  });
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -35,6 +39,15 @@ export default function Login() {
       navigate(redirectTo, { replace: true });
     }
   }, [isAuthenticated, navigate, params]);
+
+  // Show a confirmation when arriving from a successful email verification.
+  useEffect(() => {
+    if (params.get('verified') === '1') {
+      toast.success('Email verified', 'You can now sign in.');
+    }
+    // run once on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (prefersReducedMotion()) return;
@@ -55,7 +68,17 @@ export default function Login() {
   const onSubmit = handleSubmit(async (values) => {
     const result = schema.safeParse(values);
     if (!result.success) return;
-    login.mutate({ email: result.data.email, password: result.data.password });
+    login.mutate(
+      { email: result.data.email, password: result.data.password },
+      {
+        onError: (err) => {
+          // Unverified accounts can't log in — route them to finish verification.
+          if (getApiErrorCode(err) === 'EMAIL_NOT_VERIFIED') {
+            navigate(`/verify-email?email=${encodeURIComponent(result.data.email)}`);
+          }
+        },
+      }
+    );
   });
 
   return (
