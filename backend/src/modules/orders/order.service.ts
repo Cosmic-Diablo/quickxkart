@@ -154,12 +154,15 @@ export async function placeOrder(userId: number, data: CreateOrderInput) {
   }
   const preComputedTotal = preComputedSubtotal + preComputedGst;
 
+  const shippingAmount = preComputedSubtotal >= 99900 ? 0 : 4900;
+
   if (data.couponCode) {
     const cartCategoryIds = [...new Set(cartItems.map((i) => i.product.categoryId))];
     couponQuote = await validateAndComputeDiscount({
       code: data.couponCode,
       userId,
       cartTotalInPaise: preComputedTotal,
+      shippingInPaise: shippingAmount,
       cartCategoryIds,
     });
   }
@@ -217,7 +220,7 @@ export async function placeOrder(userId: number, data: CreateOrderInput) {
       });
     }
 
-    const beforeDiscountTotal = subtotal + totalGst;
+    const beforeDiscountTotal = subtotal + totalGst + shippingAmount;
 
     // Apply coupon discount AFTER GST per spec
     let discountAmount = 0;
@@ -245,6 +248,7 @@ export async function placeOrder(userId: number, data: CreateOrderInput) {
         addressId: data.addressId,
         subtotal,
         gstAmount: totalGst,
+        shippingAmount,
         discountAmount,
         couponId: couponData?.id ?? null,
         couponCode: couponData?.code ?? null,

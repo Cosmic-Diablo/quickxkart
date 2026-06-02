@@ -288,6 +288,12 @@ model Product {
 
   @@index([categoryId], map: "Product_categoryId_idx")
   @@index([isActive, isDeleted], map: "Product_isActive_isDeleted_idx")
+  // Composite covering indexes for the hot storefront queries at 100k+ scale:
+  // default "newest" listing and category rollups read pre-sorted by createdAt,
+  // avoiding a full table scan + filesort. (Applied to the live DB via raw
+  // CREATE INDEX to avoid a migrate-reset; mirror to prod during the catalog push.)
+  @@index([isActive, isDeleted, createdAt], map: "Product_active_created_idx")
+  @@index([categoryId, isActive, isDeleted, createdAt], map: "Product_cat_active_created_idx")
   @@index([isFeatured], map: "Product_isFeatured_idx")
   @@index([slug], map: "Product_slug_idx")
   @@fulltext([name, description, brand, tags], map: "product_search_idx")

@@ -635,14 +635,14 @@ async function main() {
 
   // ── 3. Categories ────────────────────────────────────────────────────────────
   const rootCategories = [
-    { name: 'Men', slug: 'men', sortOrder: 1 },
-    { name: 'Women', slug: 'women', sortOrder: 2 },
-    { name: 'Kids', slug: 'kids', sortOrder: 3 },
-    { name: 'Accessories', slug: 'accessories', sortOrder: 4 },
-    { name: 'Footwear', slug: 'footwear', sortOrder: 5 },
-    { name: 'Ethnic', slug: 'ethnic', sortOrder: 6 },
-    { name: 'Western', slug: 'western', sortOrder: 7 },
-    { name: 'Sale', slug: 'sale', sortOrder: 8 },
+    { name: 'Men', slug: 'men', sortOrder: 1, imageUrl: 'https://images.unsplash.com/photo-1617137968427-85924c800a22?w=800&auto=format&fit=crop&q=80' },
+    { name: 'Women', slug: 'women', sortOrder: 2, imageUrl: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=800&auto=format&fit=crop&q=80' },
+    { name: 'Kids', slug: 'kids', sortOrder: 3, imageUrl: 'https://images.unsplash.com/photo-1519457431-44ccd64a579b?w=800&auto=format&fit=crop&q=80' },
+    { name: 'Accessories', slug: 'accessories', sortOrder: 4, imageUrl: 'https://images.unsplash.com/photo-1601924994987-69e26d50dc26?w=800&auto=format&fit=crop&q=80' },
+    { name: 'Footwear', slug: 'footwear', sortOrder: 5, imageUrl: 'https://images.unsplash.com/photo-1549298916-b41d501d3772?w=800&auto=format&fit=crop&q=80' },
+    { name: 'Ethnic', slug: 'ethnic', sortOrder: 6, imageUrl: 'https://images.unsplash.com/photo-1610030470211-ee7c10b42fbd?w=800&auto=format&fit=crop&q=80' },
+    { name: 'Western', slug: 'western', sortOrder: 7, imageUrl: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?w=800&auto=format&fit=crop&q=80' },
+    { name: 'Sale', slug: 'sale', sortOrder: 8, imageUrl: 'https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=800&auto=format&fit=crop&q=80' },
   ];
 
   const subcategories: Record<string, string[]> = {
@@ -658,7 +658,13 @@ async function main() {
     let root = await prisma.category.findUnique({ where: { slug: cat.slug } });
     if (!root) {
       root = await prisma.category.create({ data: cat });
-      console.log(`✅ Category: ${root.name}`);
+      console.log(`✅ Category Created: ${root.name}`);
+    } else {
+      root = await prisma.category.update({
+        where: { id: root.id },
+        data: { imageUrl: cat.imageUrl || null },
+      });
+      console.log(`✅ Category Updated: ${root.name}`);
     }
     const subs = subcategories[cat.slug] ?? [];
     for (let i = 0; i < subs.length; i++) {
@@ -685,7 +691,7 @@ async function main() {
     if (existing) {
       console.log(`⚠️  Product exists: ${sp.slug}`);
       if (firstProductId === null) {
-        const v = await prisma.productvariant.findFirst({ where: { productId: existing.id } });
+        const v = await prisma.productVariant.findFirst({ where: { productId: existing.id } });
         if (v) {
           firstProductId = existing.id;
           firstVariantId = v.id;

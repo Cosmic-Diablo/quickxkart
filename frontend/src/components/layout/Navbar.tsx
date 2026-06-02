@@ -1,10 +1,11 @@
 import { lazy, Suspense, useEffect, useRef } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ScrollTrigger } from '@/lib/gsap';
 import { useUIStore } from '@/store/uiStore';
 import { useCartStore } from '@/store/cartStore';
 import { useAuthStore } from '@/store/authStore';
 import { Logo } from './Logo';
+import { DesktopNav } from './DesktopNav';
 import { cn } from '@/lib/cn';
 
 // CartPortal is a Three.js canvas. Lazy + SVG fallback keeps the three-vendor
@@ -48,15 +49,6 @@ function CartIconFallback({ count, size = 48, className, onClick }: CartIconFall
     </button>
   );
 }
-
-const NAV_LINKS = [
-  { label: 'Women', to: '/category/women' },
-  { label: 'Men', to: '/category/men' },
-  { label: 'Kids', to: '/category/kids' },
-  { label: 'Jewelry', to: '/category/jewelry' },
-  { label: 'Bags', to: '/category/bags' },
-  { label: 'Accessories', to: '/category/accessories' },
-];
 
 const SCROLL_THRESHOLD = 80; // PRD §8.1
 
@@ -181,37 +173,8 @@ export function Navbar({ className }: NavbarProps) {
           <Logo variant="compact" />
         </Link>
 
-        {/* Desktop nav */}
-        <ul className="hidden items-center gap-1 md:flex">
-          {NAV_LINKS.map((link) => (
-            <li key={link.to}>
-              <NavLink
-                to={link.to}
-                className={({ isActive }) =>
-                  cn(
-                    'group relative inline-flex items-center px-4 py-2.5 text-[14px] font-medium tracking-wide transition-colors',
-                    'text-[color:var(--color-text-secondary)] hover:text-white',
-                    isActive && 'text-white'
-                  )
-                }
-                end={false}
-              >
-                {({ isActive }) => (
-                  <>
-                    <span>{link.label}</span>
-                    <span
-                      aria-hidden
-                      className={cn(
-                        'absolute inset-x-3 -bottom-0.5 h-px origin-left scale-x-0 bg-[color:var(--color-brand-magenta)] transition-transform duration-200 ease-out group-hover:scale-x-100',
-                        isActive && 'scale-x-100'
-                      )}
-                    />
-                  </>
-                )}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
+        {/* Desktop nav — data-driven mega-menu from the live category tree */}
+        <DesktopNav />
 
         {/* Right cluster */}
         <div className="flex items-center gap-1">

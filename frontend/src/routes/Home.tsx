@@ -89,6 +89,80 @@ function HeroSection() {
   );
 }
 
+const CATEGORY_ASSETS: Record<string, string[]> = {
+  women: [
+    'https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=800&auto=format&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?w=800&auto=format&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?w=800&auto=format&fit=crop&q=80',
+  ],
+  men: [
+    'https://images.unsplash.com/photo-1617137968427-85924c800a22?w=800&auto=format&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1618220179428-22790b461013?w=800&auto=format&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1605518216938-7c31b7b14ad0?w=800&auto=format&fit=crop&q=80',
+  ],
+  kids: [
+    'https://images.unsplash.com/photo-1519457431-44ccd64a579b?w=800&auto=format&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=800&auto=format&fit=crop&q=80',
+  ],
+};
+
+interface CategorySlideshowProps {
+  slug: string;
+  name: string;
+  defaultImageUrl?: string | null;
+}
+
+function CategorySlideshow({ slug, name, defaultImageUrl }: CategorySlideshowProps) {
+  const customImages = CATEGORY_ASSETS[slug] || [];
+  const images = customImages.length > 0 ? customImages : (defaultImageUrl ? [defaultImageUrl] : []);
+  const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    if (images.length <= 1) return;
+    const interval = setInterval(() => {
+      setIndex((prev) => (prev + 1) % images.length);
+    }, 4500);
+    return () => clearInterval(interval);
+  }, [images]);
+
+  if (images.length === 0) {
+    return (
+      <div className="absolute inset-0 bg-gradient-to-br from-[color:var(--color-bg-deep)] to-[color:var(--color-bg-mid)] opacity-45" />
+    );
+  }
+
+  return (
+    <div className="absolute inset-0 overflow-hidden select-none pointer-events-none">
+      {images.map((img, i) => {
+        const isActive = i === index;
+        return (
+          <img
+            key={img}
+            src={img}
+            alt={`${name} collection model view ${i + 1}`}
+            loading="lazy"
+            className={`absolute inset-0 h-full w-full object-cover transition-all duration-[3000ms] ease-[cubic-bezier(0.25,1,0.5,1)]
+              ${isActive ? 'opacity-40 scale-105 rotate-0' : 'opacity-0 scale-100 rotate-1'}
+              group-hover:scale-110 group-hover:opacity-60
+            `}
+          />
+        );
+      })}
+      {/* Dynamic luxury neon gold & magenta glow backdrops */}
+      <div
+        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-700 group-hover:opacity-100"
+        style={{
+          background: 'radial-gradient(circle at 50% 80%, rgba(212,0,106,0.18) 0%, transparent 70%)',
+        }}
+      />
+      {/* Light sweep glint on hover */}
+      <div className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/5 to-transparent transition-transform duration-1000 group-hover:translate-x-full" />
+      {/* Elegant starfield background particles */}
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.06)_1px,transparent_1px)] bg-[size:32px_32px] opacity-30" />
+    </div>
+  );
+}
+
 function FeaturedCollections() {
   const { data: categories } = useCategories();
   const top = (categories ?? []).slice(0, 3);
@@ -110,19 +184,12 @@ function FeaturedCollections() {
               <GlassCard
                 className={`relative h-full overflow-hidden ${i === 1 ? 'min-h-[480px]' : 'min-h-[360px]'}`}
               >
-                {imgUrl && (
-                  <img
-                    src={imgUrl}
-                    alt={cat.name}
-                    loading="lazy"
-                    className="absolute inset-0 h-full w-full object-cover opacity-50 transition-[opacity,transform] duration-700 group-hover:scale-105 group-hover:opacity-70"
-                  />
-                )}
+                <CategorySlideshow slug={cat.slug} name={cat.name} defaultImageUrl={imgUrl} />
                 <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[color:var(--color-bg-deep)]/95 to-transparent p-6">
                   <p className="text-label-mono text-[color:var(--color-gold-light)]">
                     Collection {String(i + 1).padStart(2, '0')}
                   </p>
-                  <h3 className="mt-1 font-[family-name:var(--font-editorial)] text-2xl text-white">
+                  <h3 className="mt-1 font-[family-name:var(--font-editorial)] text-2xl text-white transition-colors duration-300 group-hover:text-[color:var(--color-gold-light)]">
                     {cat.name}
                   </h3>
                 </div>
