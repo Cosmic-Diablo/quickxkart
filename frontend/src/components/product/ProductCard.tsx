@@ -1,11 +1,14 @@
 import { useState, type MouseEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/cn';
 import { productImageSrcSet } from '@/lib/cloudinary';
 import { effectivePricePaise, type Product } from '@/types/product';
 import { PriceDisplay } from '@/components/ui/PriceDisplay';
 import { Badge } from '@/components/ui/Badge';
+import { useAuthStore, selectIsAuthenticated } from '@/store/authStore';
+import { useWishlistIds, useToggleWishlist } from '@/hooks/useWishlist';
+import { toast } from '@/store/uiStore';
 
 interface ProductCardProps {
   product: Product;
@@ -40,6 +43,12 @@ function suppressIfDragged(e: MouseEvent<HTMLAnchorElement>) {
 export function ProductCard({ product, onQuickView, className, priority = false }: ProductCardProps) {
   const [imgLoaded, setImgLoaded] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const isAuthenticated = useAuthStore(selectIsAuthenticated);
+  const wishlistIds = useWishlistIds();
+  const toggleWishlist = useToggleWishlist();
+  const wishlisted = wishlistIds.has(product.id);
   const variant = product.variants?.[0];
   const finalPrice = effectivePricePaise(product, variant);
   const hasDiscount =
@@ -58,6 +67,18 @@ export function ProductCard({ product, onQuickView, className, priority = false 
     e.preventDefault();
     e.stopPropagation();
     onQuickView?.(product.slug);
+  };
+
+  const handleWishlist = (e: MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isAuthenticated) {
+      const next = encodeURIComponent(location.pathname + location.search);
+      toast.info('Sign in to save items', 'Create a free account to build your wishlist.');
+      navigate(`/login?next=${next}`);
+      return;
+    }
+    toggleWishlist.mutate(product.id);
   };
 
   return (
@@ -122,17 +143,35 @@ export function ProductCard({ product, onQuickView, className, priority = false 
           className="absolute inset-0 z-10 block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-brand-magenta)]"
         />
 
-        {/* Wishlist — above the link layer so it doesn't navigate. */}
+        {/* Wishlist — above the link layer so it doesn't navigate. Fills
+         *  magenta when the product is saved; toggles optimistically. */}
         <button
           type="button"
-          aria-label={`Add ${product.name} to wishlist`}
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-          }}
-          className="absolute right-3 top-3 z-30 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[color:var(--color-bg-deep)]/40 text-white backdrop-blur-sm transition-colors hover:bg-[color:var(--color-brand-magenta)]/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-brand-magenta)]"
+          aria-label={
+            wishlisted
+              ? `Remove ${product.name} from wishlist`
+              : `Add ${product.name} to wishlist`
+          }
+          aria-pressed={wishlisted}
+          onClick={handleWishlist}
+          className={cn(
+            'absolute right-3 top-3 z-30 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[color:var(--color-bg-deep)]/40 backdrop-blur-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-brand-magenta)]',
+            wishlisted
+              ? 'text-[color:var(--color-brand-magenta)] hover:bg-[color:var(--color-bg-deep)]/60'
+              : 'text-white hover:bg-[color:var(--color-brand-magenta)]/80'
+          )}
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill={wishlisted ? 'currentColor' : 'none'}
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+          >
             <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 1 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
           </svg>
         </button>

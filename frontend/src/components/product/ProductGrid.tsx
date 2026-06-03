@@ -38,30 +38,58 @@ export function ProductGrid({
   className,
 }: ProductGridProps) {
   const ref = useRef<HTMLDivElement | null>(null);
+  // Number of cards already on screen at the end of the previous run. Lets us
+  // animate ONLY the freshly appended cards on "Load More" instead of
+  // reverting + re-hiding the whole grid (which caused the blank flash).
+  const prevCountRef = useRef(0);
 
   useEffect(() => {
-    if (isLoading) return;
-    if (prefersReducedMotion()) return;
+    if (isLoading || prefersReducedMotion()) {
+      // Keep the counter in sync even when we skip animating, so the next real
+      // run knows exactly which cards are new.
+      prevCountRef.current = products.length;
+      return;
+    }
     const root = ref.current;
     if (!root) return;
 
+    const cards = root.querySelectorAll<HTMLElement>('.product-card');
+    const start = prevCountRef.current;
+
     const ctx = gsap.context(() => {
-      ScrollTrigger.batch('.product-card', {
-        interval: 0.08,
-        start: 'top 88%',
-        onEnter: (batch) => {
-          gsap.from(batch, {
-            y: 60,
-            opacity: 0,
-            duration: 0.6,
-            ease: 'power2.out',
-            stagger: 0.06,
-            overwrite: 'auto',
-          });
-        },
-      });
+      if (start === 0) {
+        // First paint: scroll-reveal the whole grid in batches as it enters.
+        ScrollTrigger.batch('.product-card', {
+          interval: 0.08,
+          start: 'top 88%',
+          onEnter: (batch) => {
+            gsap.from(batch, {
+              y: 60,
+              opacity: 0,
+              duration: 0.6,
+              ease: 'power2.out',
+              stagger: 0.06,
+              overwrite: 'auto',
+            });
+          },
+        });
+      } else {
+        // Append (Load More): the new cards render right at the viewport where
+        // the button was, so animate them in immediately. Already-revealed
+        // cards are untouched — no revert, no re-hide, no flash.
+        const fresh = Array.from(cards).slice(start);
+        gsap.from(fresh, {
+          y: 40,
+          opacity: 0,
+          duration: 0.5,
+          ease: 'power2.out',
+          stagger: 0.05,
+          overwrite: 'auto',
+        });
+      }
     }, root);
 
+    prevCountRef.current = products.length;
     return () => ctx.revert();
   }, [isLoading, products.length]);
 
