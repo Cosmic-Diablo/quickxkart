@@ -30,6 +30,8 @@ export interface OrderItem {
   gstAmount: number;
   /** paise */
   total: number;
+  /** Present on admin order lists — lets the row link to the product page. */
+  product?: { slug: string };
 }
 
 export interface OrderStatusHistoryEntry {
