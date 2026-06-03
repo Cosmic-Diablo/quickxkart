@@ -112,11 +112,9 @@ export default function AdminDashboard() {
         />
         <StatsCard
           title="Pending Orders"
-          value={String(
-            stats?.recentOrders.filter((o) => o.status === 'PENDING').length ?? 0
-          )}
+          value={String(stats?.pending.orders ?? 0)}
           icon={<ClockIcon />}
-          description="Awaiting confirmation"
+          description="Awaiting fulfilment"
         />
       </div>
 

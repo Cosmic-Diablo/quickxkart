@@ -34,6 +34,8 @@ import { GlassCard } from '@/components/ui/GlassCard';
 import { Input } from '@/components/ui/Input';
 import { ProductCard } from '@/components/product/ProductCard';
 import { ProductCardSkeleton } from '@/components/ui/Skeleton';
+import { CategoryCardMedia } from '@/components/home/CategoryCardMedia';
+import { ProductImageWall } from '@/components/home/ProductImageWall';
 import { cloudinaryUrl } from '@/lib/cloudinary';
 import { useUIStore, toast } from '@/store/uiStore';
 import { z } from 'zod';
@@ -209,7 +211,6 @@ function CategoryShowcase() {
     id: c.id,
     name: c.name,
     slug: c.slug,
-    imageUrl: cloudinaryUrl(c.imageUrl, { width: 600, crop: 'fill' }),
   }));
 
   // Always render the section wrapper — never mid-page `null`. Returning
@@ -256,15 +257,9 @@ function CategoryShowcase() {
                   borderRadius: 'inherit',
                 }}
               />
-              {/* Category image */}
-              {cat.imageUrl && (
-                <img
-                  src={cat.imageUrl}
-                  alt={cat.name}
-                  loading="lazy"
-                  className="absolute inset-0 h-full w-full rounded-2xl object-cover opacity-30 transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.25,0.1,0.25,1)] group-hover:scale-110 group-hover:opacity-50"
-                />
-              )}
+              {/* Crossfading real-product slideshow (falls back to the card's
+               *  gradient when the category has no images yet). */}
+              <CategoryCardMedia categoryId={cat.id} />
               {/* Dark gradient overlay */}
               <div className="pointer-events-none absolute inset-0 rounded-2xl bg-gradient-to-t from-[#05061a]/90 via-[#05061a]/40 to-transparent" />
               {/* Glow effect on hover */}
@@ -537,11 +532,9 @@ function BrandStory() {
         </RevealOnScroll>
 
         <RevealOnScroll direction="right">
-          <div className="relative aspect-[4/5] overflow-hidden rounded-2xl">
-            <Suspense fallback={<HeroFallbackGradient />}>
-              <HeroCanvas />
-            </Suspense>
-          </div>
+          {/* Animated wall of real featured products — replaces a second heavy
+           *  Three.js canvas (better looks + net perf win). */}
+          <ProductImageWall />
         </RevealOnScroll>
       </div>
     </section>

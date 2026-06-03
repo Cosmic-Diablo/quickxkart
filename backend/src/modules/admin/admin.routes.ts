@@ -13,6 +13,7 @@ router.use(requireAuth, roleGuard('ADMIN'));
 
 router.get('/orders', adminController.listAllOrders);
 router.patch('/orders/:id/status', adminController.updateOrderStatus);
+router.patch('/orders/:id/payment', adminController.updateOrderPayment);
 router.get('/products/low-stock', adminController.getLowStockProducts);
 router.get('/dashboard/stats', adminController.dashboardStats);
 router.get('/users', adminController.listUsers);

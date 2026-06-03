@@ -2,7 +2,7 @@ import type { Request, Response } from 'express';
 import { prisma } from '../../config/db.js';
 import { AppError } from '../../middleware/errorHandler.js';
 import { buildPaginationMeta } from '../../utils/pagination.js';
-import { adminUpdateOrderStatus } from '../orders/order.service.js';
+import { adminUpdateOrderStatus, adminSetOrderPayment } from '../orders/order.service.js';
 import { getDashboardStats } from './admin.dashboard.service.js';
 import { listUsers as listUsersService, updateUserRole as updateUserRoleService } from './admin.users.service.js';
 import type { OrderStatus, Prisma, Role } from '@prisma/client';
@@ -82,6 +82,26 @@ export async function updateOrderStatus(req: Request, res: Response) {
     },
   );
 
+  res.json({ success: true, data: updated });
+}
+
+// ── PATCH /admin/orders/:id/payment ─────────────────────────────────────────
+// Independent payment axis — lets an admin mark any order Paid/Unpaid OUT OF
+// SEQUENCE (without advancing the fulfillment status). Funnels through the same
+// idempotent setter as COD-on-delivery and (future) Razorpay.
+
+const updateOrderPaymentSchema = z.object({
+  paymentStatus: z.enum(['PENDING', 'PAID', 'FAILED', 'REFUNDED']),
+});
+
+export async function updateOrderPayment(req: Request, res: Response) {
+  if (!req.user) throw new AppError(401, 'UNAUTHORIZED', 'Authentication required');
+  const orderId = Number(req.params['id']);
+  if (!Number.isInteger(orderId) || orderId <= 0) {
+    throw new AppError(400, 'INVALID_REQUEST', 'Invalid order id');
+  }
+  const parsed = updateOrderPaymentSchema.parse(req.body);
+  const updated = await adminSetOrderPayment(orderId, parsed.paymentStatus, req.user.id);
   res.json({ success: true, data: updated });
 }
 

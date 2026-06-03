@@ -10,7 +10,8 @@ import { Select } from '@/components/ui/Select';
 import { Spinner } from '@/components/ui/Spinner';
 import { toast } from '@/store/uiStore';
 import { getApiErrorMessage } from '@/api/client';
-import type { Order, OrderStatus } from '@/types/order';
+import { cn } from '@/lib/cn';
+import type { Order, OrderStatus, PaymentStatus } from '@/types/order';
 
 const ORDER_STATUSES: ReadonlyArray<{ value: string; label: string }> = [
   { value: '', label: 'All Statuses' },
@@ -48,8 +49,20 @@ export default function AdminOrders() {
 
   const updateMut = useMutation({
     mutationFn: ({ id, input }: { id: number; input: UpdateOrderStatusInput }) => adminApi.updateOrderStatus(id, input),
-    onSuccess: () => { toast.success('Status updated'); queryClient.invalidateQueries({ queryKey: ['admin', 'orders'] }); },
+    onSuccess: () => { toast.success('Status updated'); queryClient.invalidateQueries({ queryKey: ['admin', 'orders'] }); queryClient.invalidateQueries({ queryKey: queryKeys.admin.dashboard }); },
     onError: (err) => toast.error('Update failed', getApiErrorMessage(err)),
+  });
+
+  // Independent payment axis — mark Paid/Unpaid OUT OF SEQUENCE (no status change).
+  const updatePaymentMut = useMutation({
+    mutationFn: ({ id, paymentStatus }: { id: number; paymentStatus: PaymentStatus }) =>
+      adminApi.updateOrderPayment(id, paymentStatus),
+    onSuccess: () => {
+      toast.success('Payment updated');
+      queryClient.invalidateQueries({ queryKey: ['admin', 'orders'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.dashboard });
+    },
+    onError: (err) => toast.error('Payment update failed', getApiErrorMessage(err)),
   });
 
   const columns: Column<Order>[] = [
@@ -58,6 +71,25 @@ export default function AdminOrders() {
     { key: 'items', header: 'Items', render: (r) => r.items.length, sortValue: (r) => r.items.length, align: 'center' },
     { key: 'total', header: 'Total', render: (r) => <span className="text-white">{formatINR(r.total)}</span>, sortValue: (r) => r.total, align: 'right' },
     { key: 'payment', header: 'Payment', render: (r) => <Badge variant={r.paymentStatus === 'PAID' ? 'success' : 'gold'} pill>{r.paymentStatus}</Badge>, sortValue: (r) => r.paymentStatus },
+    { key: 'paymentAction', header: 'Mark Paid', disableSort: true, render: (r) => {
+      const isPaid = r.paymentStatus === 'PAID';
+      return (
+        <button
+          type="button"
+          onClick={() => updatePaymentMut.mutate({ id: r.id, paymentStatus: isPaid ? 'PENDING' : 'PAID' })}
+          disabled={updatePaymentMut.isPending}
+          aria-label={isPaid ? `Mark order #${r.id} unpaid` : `Mark order #${r.id} paid`}
+          className={cn(
+            'whitespace-nowrap rounded-md border px-2.5 py-1.5 text-[12px] font-medium uppercase tracking-wide transition-colors disabled:opacity-50',
+            isPaid
+              ? 'border-white/10 text-[color:var(--color-text-secondary)] hover:border-[color:var(--color-gold)]/40 hover:text-[color:var(--color-gold-light)]'
+              : 'border-[color:var(--color-success)]/40 text-[color:var(--color-success)] hover:bg-[color:var(--color-success)]/10'
+          )}
+        >
+          {isPaid ? 'Mark Unpaid' : 'Mark Paid'}
+        </button>
+      );
+    }},
     { key: 'status', header: 'Status', render: (r) => <Badge variant={VARIANT_MAP[r.status] ?? 'default'} pill>{r.status}</Badge>, sortValue: (r) => r.status },
     { key: 'actions', header: 'Update', disableSort: true, render: (r) => (
       <select value={r.status} onChange={(e) => updateMut.mutate({ id: r.id, input: { status: e.target.value as OrderStatus } })}

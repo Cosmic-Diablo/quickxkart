@@ -6,6 +6,7 @@ import { useCartStore } from '@/store/cartStore';
 import { useAuthStore } from '@/store/authStore';
 import { Logo } from './Logo';
 import { DesktopNav } from './DesktopNav';
+import { AccountMenu } from './AccountMenu';
 import { cn } from '@/lib/cn';
 
 // CartPortal is a Three.js canvas. Lazy + SVG fallback keeps the three-vendor
@@ -210,14 +211,9 @@ export function Navbar({ className }: NavbarProps) {
             />
           </Suspense>
 
-          {/* Account */}
+          {/* Account — dropdown with Orders / Wishlist / Profile / Sign Out */}
           {isAuthenticated ? (
-            <IconButton label="My Account" href="/profile">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="8" r="4" />
-                <path d="M4 21v-1a8 8 0 0 1 16 0v1" />
-              </svg>
-            </IconButton>
+            <AccountMenu />
           ) : (
             <button
               type="button"
