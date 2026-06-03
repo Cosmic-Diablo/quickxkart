@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { useMe, useUpdateProfile, useAddresses, useDeleteAddress } from '@/hooks/useUser';
 import { useLogout } from '@/hooks/useAuth';
@@ -152,6 +153,28 @@ export default function Profile() {
               {t.label}
             </button>
           ))}
+
+          {/* Quick links — mirror Amazon's account hub so Orders/Wishlist are
+           *  always one click away from the profile. */}
+          <div className="my-2 h-px bg-white/[0.06]" />
+          <Link
+            to="/orders"
+            className="flex items-center justify-between rounded-md px-4 py-2.5 text-left text-sm text-[color:var(--color-text-secondary)] transition-colors hover:bg-white/5 hover:text-white"
+          >
+            My Orders
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M9 18l6-6-6-6" />
+            </svg>
+          </Link>
+          <Link
+            to="/wishlist"
+            className="flex items-center justify-between rounded-md px-4 py-2.5 text-left text-sm text-[color:var(--color-text-secondary)] transition-colors hover:bg-white/5 hover:text-white"
+          >
+            Wishlist
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M9 18l6-6-6-6" />
+            </svg>
+          </Link>
         </nav>
 
         <div>

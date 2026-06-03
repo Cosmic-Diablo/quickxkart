@@ -1,6 +1,6 @@
 import { apiClient, unwrap, unwrapEnvelope } from './client';
 import type { ApiSuccess, PaginationMeta } from '@/types/api';
-import type { Order, OrderStatus } from '@/types/order';
+import type { Order, OrderStatus, PaymentStatus } from '@/types/order';
 import type { Product } from '@/types/product';
 import type { User, UserRole } from '@/types/user';
 
@@ -23,6 +23,9 @@ export interface DashboardStats {
   weekly: {
     orders: number;
     revenue: number;
+  };
+  pending: {
+    orders: number;
   };
   recentOrders: Order[];
   lowStockCount: number;
@@ -72,6 +75,15 @@ export const adminApi = {
     const res = await apiClient.patch<ApiSuccess<Order>>(
       `/admin/orders/${id}/status`,
       input
+    );
+    return unwrap(res);
+  },
+
+  /** Independent payment axis — mark an order Paid/Unpaid out of sequence. */
+  async updateOrderPayment(id: number, paymentStatus: PaymentStatus): Promise<Order> {
+    const res = await apiClient.patch<ApiSuccess<Order>>(
+      `/admin/orders/${id}/payment`,
+      { paymentStatus }
     );
     return unwrap(res);
   },

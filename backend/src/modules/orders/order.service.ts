@@ -6,7 +6,7 @@ import { buildPaginationMeta } from '../../utils/pagination.js';
 import { validateAndComputeDiscount, consumeCoupon } from '../coupons/coupon.service.js';
 import { emailService } from '../../services/email/email.service.js';
 import { logger } from '../../config/logger.js';
-import type { OrderStatus, PrismaClient } from '@prisma/client';
+import type { OrderPaymentStatus, OrderStatus, PrismaClient } from '@prisma/client';
 import type { CreateOrderInput } from './order.schema.js';
 
 type Tx = Omit<PrismaClient, '$connect' | '$disconnect' | '$on' | '$transaction' | '$use' | '$extends'>;
@@ -69,7 +69,15 @@ export async function transitionOrderStatusInTx(
 
   const sideEffects: Record<string, Date | string | null> = {};
   if (toStatus === 'SHIPPED') sideEffects['shippedAt'] = new Date();
-  if (toStatus === 'DELIVERED') sideEffects['deliveredAt'] = new Date();
+  if (toStatus === 'DELIVERED') {
+    sideEffects['deliveredAt'] = new Date();
+    // COD cash is collected on delivery → flip payment to PAID on the same
+    // independent payment axis used everywhere else (see setOrderPayment).
+    // Idempotent: a Razorpay order that's already PAID is left untouched, so
+    // the two paths never fight. Revenue keys off paymentStatus only — never
+    // off paymentProvider — so COD and Razorpay both count once delivered.
+    if (order.paymentStatus !== 'PAID') sideEffects['paymentStatus'] = 'PAID';
+  }
   if (toStatus === 'CANCELLED') sideEffects['cancelledAt'] = new Date();
   if (options.extras?.trackingNumber !== undefined)
     sideEffects['trackingNumber'] = options.extras.trackingNumber;
@@ -430,4 +438,69 @@ export async function adminUpdateOrderStatus(
 
   notify();
   return updated!;
+}
+
+// ── Payment status — independent axis, idempotent ───────────────────────────
+
+/** Where a payment status change originated. Audit/telemetry only. */
+export type PaymentSource = 'ADMIN' | 'COD_DELIVERY' | 'RAZORPAY';
+
+/**
+ * The ONE setter every payment path funnels through. Updates `paymentStatus`
+ * DIRECTLY and intentionally does NOT run the fulfillment state machine
+ * (`assertTransition`) — payment is an axis independent of order status, so an
+ * admin can mark any order Paid/Unpaid at any point without walking
+ * Confirmed → Processing → Shipped → Delivered.
+ *
+ * Idempotent: if the order is already in the target `paymentStatus` it returns
+ * the order unchanged — no duplicate write, no re-fired side effect — so the
+ * three callers can never conflict:
+ *   - admin manual toggle now → `adminSetOrderPayment`
+ *   - COD auto-paid on DELIVERED → `transitionOrderStatusInTx`
+ *   - Razorpay verify/webhook later → call with `source: 'RAZORPAY'`
+ *
+ * Revenue keys off `paymentStatus` only (never `paymentProvider`), so COD and
+ * Razorpay orders count identically once this flips them to PAID.
+ *
+ * INTEGRATION POINT (Razorpay): when the verify/webhook flow in
+ * `modules/payments/payment.service.ts` is finalised, route its paymentStatus
+ * write through this setter (`setOrderPayment(orderId, 'PAID', { source: 'RAZORPAY' })`)
+ * so there is exactly one write path for the payment axis.
+ */
+export async function setOrderPayment(
+  orderId: number,
+  paymentStatus: OrderPaymentStatus,
+  meta: { actorId?: number | null; source: PaymentSource },
+) {
+  const order = await prisma.order.findUnique({ where: { id: orderId } });
+  if (!order) throw new AppError(404, 'NOT_FOUND', 'Order not found');
+
+  // Idempotent no-op: already in the target state.
+  if (order.paymentStatus === paymentStatus) {
+    return order;
+  }
+
+  const updated = await prisma.order.update({
+    where: { id: orderId },
+    data: { paymentStatus },
+  });
+
+  logger.info('order_payment_updated', {
+    orderId,
+    from: order.paymentStatus,
+    to: paymentStatus,
+    source: meta.source,
+    actorId: meta.actorId ?? null,
+  });
+
+  return updated;
+}
+
+/** Thin admin wrapper over the shared setter — manual, out-of-sequence toggle. */
+export async function adminSetOrderPayment(
+  orderId: number,
+  paymentStatus: OrderPaymentStatus,
+  actorId: number,
+) {
+  return setOrderPayment(orderId, paymentStatus, { actorId, source: 'ADMIN' });
 }

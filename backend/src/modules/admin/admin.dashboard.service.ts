@@ -33,6 +33,7 @@ export async function getDashboardStats() {
     ordersTotal,
     customersTotal,
     productsTotal,
+    pendingOrders,
     recentOrders,
     lowStockCount
   ] = await Promise.all([
@@ -44,6 +45,12 @@ export async function getDashboardStats() {
     prisma.order.count(),
     prisma.user.count({ where: { isDeleted: false, role: 'CUSTOMER' } }),
     prisma.product.count({ where: { isDeleted: false } }),
+    // Real "awaiting fulfilment" count — every order not yet delivered,
+    // cancelled, or refunded. COD orders are created CONFIRMED (not PENDING),
+    // so the old last-10 `status==='PENDING'` filter always read 0.
+    prisma.order.count({
+      where: { status: { in: ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED'] } },
+    }),
     prisma.order.findMany({
       orderBy: { createdAt: 'desc' },
       take: 10,
@@ -72,6 +79,9 @@ export async function getDashboardStats() {
     weekly: {
       orders: ordersWeek,
       revenue: revenueWeek._sum.total ?? 0,
+    },
+    pending: {
+      orders: pendingOrders,
     },
     recentOrders,
     lowStockCount
