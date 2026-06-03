@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminApi } from '@/api/admin.api';
 import type { UpdateOrderStatusInput } from '@/api/admin.api';
@@ -66,9 +67,32 @@ export default function AdminOrders() {
   });
 
   const columns: Column<Order>[] = [
-    { key: 'id', header: 'Order #', render: (r) => <span className="font-[family-name:var(--font-label)] text-white">#{r.id}</span>, sortValue: (r) => r.id, width: '90px' },
+    // Order # links to the (first) purchased product's detail page.
+    { key: 'id', header: 'Order #', sortValue: (r) => r.id, width: '90px', render: (r) => {
+      const slug = r.items[0]?.product?.slug;
+      return slug ? (
+        <Link to={`/products/${slug}`} aria-label={`Open product for order #${r.id}`} className="font-[family-name:var(--font-label)] text-[color:var(--color-brand-magenta)] hover:underline">#{r.id}</Link>
+      ) : (
+        <span className="font-[family-name:var(--font-label)] text-white">#{r.id}</span>
+      );
+    } },
     { key: 'date', header: 'Date', render: (r) => formatDate(r.createdAt), sortValue: (r) => new Date(r.createdAt).getTime() },
-    { key: 'items', header: 'Items', render: (r) => r.items.length, sortValue: (r) => r.items.length, align: 'center' },
+    // Each purchased product, linked to its detail page — so the client sees
+    // exactly what was bought and can click straight through.
+    { key: 'items', header: 'Products', sortValue: (r) => r.items.length, render: (r) => (
+      <div className="flex max-w-[260px] flex-col gap-0.5">
+        {r.items.map((it, i) => {
+          const text = `${it.productName}${it.quantity > 1 ? ` ×${it.quantity}` : ''}`;
+          return it.product?.slug ? (
+            <Link key={i} to={`/products/${it.product.slug}`} title={it.productName} className="truncate text-[13px] text-[color:var(--color-text-secondary)] transition-colors hover:text-[color:var(--color-brand-magenta)] hover:underline">
+              {text}
+            </Link>
+          ) : (
+            <span key={i} title={it.productName} className="truncate text-[13px] text-[color:var(--color-text-secondary)]">{text}</span>
+          );
+        })}
+      </div>
+    ) },
     { key: 'total', header: 'Total', render: (r) => <span className="text-white">{formatINR(r.total)}</span>, sortValue: (r) => r.total, align: 'right' },
     { key: 'payment', header: 'Payment', render: (r) => <Badge variant={r.paymentStatus === 'PAID' ? 'success' : 'gold'} pill>{r.paymentStatus}</Badge>, sortValue: (r) => r.paymentStatus },
     { key: 'paymentAction', header: 'Mark Paid', disableSort: true, render: (r) => {

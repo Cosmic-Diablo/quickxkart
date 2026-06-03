@@ -28,7 +28,15 @@ export async function listAllOrders(req: Request, res: Response) {
       orderBy: { createdAt: 'desc' },
       include: {
         user: { select: { id: true, email: true, name: true } },
-        items: { select: { productName: true, quantity: true, total: true } },
+        items: {
+          select: {
+            productName: true,
+            quantity: true,
+            total: true,
+            // slug so the admin UI can link each line to its product page.
+            product: { select: { slug: true } },
+          },
+        },
         _count: { select: { items: true } },
       },
     }),
