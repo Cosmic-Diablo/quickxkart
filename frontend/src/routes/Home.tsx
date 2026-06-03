@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { gsap, ScrollTrigger } from '@/lib/gsap';
 import { prefersReducedMotion } from '@/lib/lenis';
 import { useCategories, useFeaturedProducts, useNewArrivals } from '@/hooks/useProducts';
+import { productsApi } from '@/api/products.api';
 import { Seo } from '@/components/seo';
 
 // Lazy-load WebGL surfaces — Three.js vendor chunk is ~1.1MB. Keep it out of
@@ -443,6 +445,22 @@ function NewArrivalsPinned() {
 }
 
 function TrustBadges() {
+  // Real, defensible figures only — no fabricated "happy customers"/ratings
+  // (a payment-gateway / bank reviewer treats invented social proof as a red
+  // flag). The styles count is the LIVE catalogue size, so it stays truthful
+  // on its own as the catalogue grows.
+  const { data: categories } = useCategories();
+  const { data: productTotal } = useQuery({
+    queryKey: ['stats', 'product-total'],
+    queryFn: () => productsApi.list({ limit: 1 }),
+    select: (r) => r.pagination.total,
+    staleTime: 5 * 60_000,
+  });
+  // Round DOWN to the nearest 100 so "1,500+" is always an understatement of
+  // the true count — never an overclaim.
+  const stylesFloor = productTotal ? Math.floor(productTotal / 100) * 100 : 0;
+  const categoryCount = categories?.length ?? 0;
+
   return (
     <section className="container-q section-q border-t border-[color:var(--color-gold)]/30 pt-16">
       <div className="grid grid-cols-2 gap-6 text-center md:grid-cols-4">
@@ -462,24 +480,18 @@ function TrustBadges() {
         ))}
       </div>
 
-      <div className="mt-16 grid grid-cols-1 gap-8 text-center md:grid-cols-3">
+      <div className="mx-auto mt-16 grid max-w-xl grid-cols-2 gap-8 text-center">
         <div>
           <p className="font-[family-name:var(--font-display)] text-5xl text-white">
-            <CountUp to={10_000} suffix="+" />
+            {stylesFloor > 0 ? <CountUp to={stylesFloor} suffix="+" /> : '—'}
           </p>
-          <p className="mt-2 text-sm text-[color:var(--color-text-muted)]">Products</p>
+          <p className="mt-2 text-sm text-[color:var(--color-text-muted)]">Styles in Catalogue</p>
         </div>
         <div>
           <p className="font-[family-name:var(--font-display)] text-5xl text-white">
-            <CountUp to={50_000} suffix="+" />
+            {categoryCount > 0 ? <CountUp to={categoryCount} /> : '—'}
           </p>
-          <p className="mt-2 text-sm text-[color:var(--color-text-muted)]">Happy Customers</p>
-        </div>
-        <div>
-          <p className="font-[family-name:var(--font-display)] text-5xl text-white">
-            <CountUp to={4} suffix=".8★" />
-          </p>
-          <p className="mt-2 text-sm text-[color:var(--color-text-muted)]">Avg Rating</p>
+          <p className="mt-2 text-sm text-[color:var(--color-text-muted)]">Categories</p>
         </div>
       </div>
     </section>
