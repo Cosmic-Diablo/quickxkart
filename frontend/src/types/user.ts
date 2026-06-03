@@ -28,12 +28,14 @@ export interface Address {
 }
 
 export interface AddressInput {
-  label?: string;
+  // null is accepted (and sent) so a saved `Address` can seed an edit form
+  // directly — the backend treats null/omitted identically for these optionals.
+  label?: string | null;
   type?: AddressType;
   fullName: string;
   phone: string;
   line1: string;
-  line2?: string;
+  line2?: string | null;
   city: string;
   state: string;
   pincode: string;

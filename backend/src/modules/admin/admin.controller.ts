@@ -2,9 +2,27 @@ import type { Request, Response } from 'express';
 import { prisma } from '../../config/db.js';
 import { AppError } from '../../middleware/errorHandler.js';
 import { buildPaginationMeta } from '../../utils/pagination.js';
-import { adminUpdateOrderStatus, adminSetOrderPayment } from '../orders/order.service.js';
+import {
+  adminUpdateOrderStatus,
+  adminSetOrderPayment,
+  adminUpdateOrderAddress,
+} from '../orders/order.service.js';
 import { getDashboardStats } from './admin.dashboard.service.js';
-import { listUsers as listUsersService, updateUserRole as updateUserRoleService } from './admin.users.service.js';
+import {
+  listUsers as listUsersService,
+  updateUserRole as updateUserRoleService,
+  createUser as createUserService,
+  updateUser as updateUserService,
+  softDeleteUser as softDeleteUserService,
+  ensureActiveUser,
+} from './admin.users.service.js';
+import {
+  listAddresses,
+  createAddress,
+  updateAddress,
+  deleteAddress,
+} from '../users/user.service.js';
+import { createAddressSchema, updateAddressSchema } from '../users/user.schema.js';
 import type { OrderStatus, Prisma, Role } from '@prisma/client';
 import { z } from 'zod';
 
@@ -28,6 +46,8 @@ export async function listAllOrders(req: Request, res: Response) {
       orderBy: { createdAt: 'desc' },
       include: {
         user: { select: { id: true, email: true, name: true } },
+        // Full shipping address so the admin can view/correct delivery info.
+        address: true,
         items: {
           select: {
             productName: true,
@@ -142,6 +162,112 @@ export async function updateUserRole(req: Request, res: Response) {
   const parsed = updateRoleSchema.parse(req.body);
   const user = await updateUserRoleService(req.user.id, targetId, parsed.role);
   res.json({ success: true, data: user });
+}
+
+// ── User CRUD (admin) ────────────────────────────────────────────────────────
+
+const phoneSchema = z
+  .string()
+  .regex(/^[6-9]\d{9}$/, 'Invalid Indian mobile number');
+
+const createUserSchema = z.object({
+  name: z.string().min(2, 'Name is required').max(100).trim(),
+  email: z.string().email('Invalid email').max(255).trim().toLowerCase(),
+  phone: phoneSchema.optional().nullable(),
+  role: z.enum(['CUSTOMER', 'ADMIN']).optional().default('CUSTOMER'),
+  password: z.string().min(8, 'Password must be at least 8 characters').max(100),
+  // Admin-created accounts are trusted by default — no email round-trip needed.
+  isVerified: z.boolean().optional().default(true),
+});
+
+const updateUserSchema = z.object({
+  name: z.string().min(2).max(100).trim().optional(),
+  email: z.string().email('Invalid email').max(255).trim().toLowerCase().optional(),
+  phone: phoneSchema.optional().nullable(),
+  role: z.enum(['CUSTOMER', 'ADMIN']).optional(),
+  isVerified: z.boolean().optional(),
+});
+
+function parseId(value: unknown, label = 'id'): number {
+  const id = Number(value);
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new AppError(400, 'INVALID_REQUEST', `Invalid ${label}`);
+  }
+  return id;
+}
+
+// POST /admin/users
+export async function createUser(req: Request, res: Response) {
+  const parsed = createUserSchema.parse(req.body);
+  const user = await createUserService(parsed);
+  res.status(201).json({ success: true, data: user });
+}
+
+// PATCH /admin/users/:id
+export async function updateUser(req: Request, res: Response) {
+  if (!req.user) throw new AppError(401, 'UNAUTHORIZED', 'Authentication required');
+  const targetId = parseId(req.params['id'], 'user id');
+  const parsed = updateUserSchema.parse(req.body);
+  const user = await updateUserService(req.user.id, targetId, parsed);
+  res.json({ success: true, data: user });
+}
+
+// DELETE /admin/users/:id
+export async function deleteUser(req: Request, res: Response) {
+  if (!req.user) throw new AppError(401, 'UNAUTHORIZED', 'Authentication required');
+  const targetId = parseId(req.params['id'], 'user id');
+  const result = await softDeleteUserService(req.user.id, targetId);
+  res.json({ success: true, data: result });
+}
+
+// ── User Address Management (admin) ──────────────────────────────────────────
+
+// GET /admin/users/:id/addresses
+export async function listUserAddresses(req: Request, res: Response) {
+  const userId = parseId(req.params['id'], 'user id');
+  await ensureActiveUser(userId);
+  const addresses = await listAddresses(userId);
+  res.json({ success: true, data: addresses });
+}
+
+// POST /admin/users/:id/addresses
+export async function createUserAddress(req: Request, res: Response) {
+  const userId = parseId(req.params['id'], 'user id');
+  await ensureActiveUser(userId);
+  const parsed = createAddressSchema.parse(req.body);
+  const address = await createAddress(userId, parsed);
+  res.status(201).json({ success: true, data: address });
+}
+
+// PATCH /admin/users/:userId/addresses/:addressId
+export async function updateUserAddress(req: Request, res: Response) {
+  const userId = parseId(req.params['userId'], 'user id');
+  const addressId = parseId(req.params['addressId'], 'address id');
+  const parsed = updateAddressSchema.parse(req.body);
+  const address = await updateAddress(addressId, userId, parsed);
+  res.json({ success: true, data: address });
+}
+
+// DELETE /admin/users/:userId/addresses/:addressId
+export async function deleteUserAddress(req: Request, res: Response) {
+  const userId = parseId(req.params['userId'], 'user id');
+  const addressId = parseId(req.params['addressId'], 'address id');
+  await deleteAddress(addressId, userId);
+  res.json({ success: true, data: { deleted: true } });
+}
+
+// ── PATCH /admin/orders/:id/address ──────────────────────────────────────────
+
+// Reuse the saved-address shape but make every field optional — an admin may
+// correct just one line. `isDefault` is accepted and ignored (order addresses
+// have no "default" semantics).
+const orderAddressSchema = createAddressSchema.partial();
+
+export async function updateOrderAddress(req: Request, res: Response) {
+  const orderId = parseId(req.params['id'], 'order id');
+  const parsed = orderAddressSchema.parse(req.body);
+  const order = await adminUpdateOrderAddress(orderId, parsed);
+  res.json({ success: true, data: order });
 }
 
 // ── GET /admin/products/low-stock ───────────────────────────────────────────
