@@ -38,6 +38,8 @@ export const queryKeys = {
     orders: (page: number, status?: string) =>
       ['admin', 'orders', page, status ?? 'all'] as const,
     lowStock: ['admin', 'lowStock'] as const,
-    users: ['admin', 'users'] as const,
+    users: (q?: string, role?: string, page?: number) =>
+      ['admin', 'users', { q: q ?? '', role: role ?? 'all', page: page ?? 1 }] as const,
+    userAddresses: (userId: number) => ['admin', 'users', userId, 'addresses'] as const,
   },
 } as const;

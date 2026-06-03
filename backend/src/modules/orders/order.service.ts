@@ -6,7 +6,7 @@ import { buildPaginationMeta } from '../../utils/pagination.js';
 import { validateAndComputeDiscount, consumeCoupon } from '../coupons/coupon.service.js';
 import { emailService } from '../../services/email/email.service.js';
 import { logger } from '../../config/logger.js';
-import type { OrderPaymentStatus, OrderStatus, PrismaClient } from '@prisma/client';
+import type { AddressType, OrderPaymentStatus, OrderStatus, PrismaClient } from '@prisma/client';
 import type { CreateOrderInput } from './order.schema.js';
 
 type Tx = Omit<PrismaClient, '$connect' | '$disconnect' | '$on' | '$transaction' | '$use' | '$extends'>;
@@ -503,4 +503,61 @@ export async function adminSetOrderPayment(
   actorId: number,
 ) {
   return setOrderPayment(orderId, paymentStatus, { actorId, source: 'ADMIN' });
+}
+
+// ── Admin: Update Shipping Address ──────────────────────────────────────────
+
+export interface AdminOrderAddressInput {
+  fullName?: string;
+  phone?: string;
+  line1?: string;
+  line2?: string | null;
+  city?: string;
+  state?: string;
+  pincode?: string;
+  label?: string | null;
+  type?: AddressType;
+}
+
+/**
+ * Correct the delivery info on an order. Orders reference the `address` row
+ * directly (no embedded snapshot), so an admin edit updates that row in place
+ * and re-reads the order with the fresh address attached. Only the fields the
+ * admin actually changed are written.
+ */
+export async function adminUpdateOrderAddress(orderId: number, data: AdminOrderAddressInput) {
+  const order = await prisma.order.findUnique({ where: { id: orderId } });
+  if (!order) throw new AppError(404, 'NOT_FOUND', 'Order not found');
+
+  await prisma.address.update({
+    where: { id: order.addressId },
+    data: {
+      ...(data.fullName !== undefined && { fullName: data.fullName }),
+      ...(data.phone !== undefined && { phone: data.phone }),
+      ...(data.line1 !== undefined && { line1: data.line1 }),
+      ...(data.line2 !== undefined && { line2: data.line2 }),
+      ...(data.city !== undefined && { city: data.city }),
+      ...(data.state !== undefined && { state: data.state }),
+      ...(data.pincode !== undefined && { pincode: data.pincode }),
+      ...(data.label !== undefined && { label: data.label }),
+      ...(data.type !== undefined && { type: data.type }),
+    },
+  });
+
+  return prisma.order.findUnique({
+    where: { id: orderId },
+    include: {
+      address: true,
+      items: {
+        select: {
+          productName: true,
+          quantity: true,
+          total: true,
+          product: { select: { slug: true } },
+        },
+      },
+      user: { select: { id: true, email: true, name: true } },
+      _count: { select: { items: true } },
+    },
+  });
 }
