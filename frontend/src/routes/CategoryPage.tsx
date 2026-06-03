@@ -3,7 +3,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import { useCategory, useProducts } from '@/hooks/useProducts';
 import { useUIStore } from '@/store/uiStore';
 import { ProductFilters } from '@/components/product/ProductFilters';
-import { ProductGrid } from '@/components/product/ProductGrid';
+import { ProductGrid, ProductGridSkeletonInline } from '@/components/product/ProductGrid';
 import { Button } from '@/components/ui/Button';
 import { Seo, seoUtils } from '@/components/seo';
 import { cloudinaryUrl } from '@/lib/cloudinary';
@@ -180,6 +180,14 @@ export default function CategoryPage() {
               onQuickView={openQuickView}
               skeletonCount={12}
             />
+
+            {/* Appended skeleton row so the next page's area never looks empty
+             *  while it's loading — keeps the grid from flashing blank. */}
+            {isFetchingNextPage && (
+              <div className="mt-6">
+                <ProductGridSkeletonInline count={4} />
+              </div>
+            )}
 
             {hasNextPage && (
               <div className="mt-12 flex justify-center">
