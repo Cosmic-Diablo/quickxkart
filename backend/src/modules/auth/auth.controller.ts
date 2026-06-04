@@ -38,6 +38,17 @@ export async function login(req: Request, res: Response) {
   });
 }
 
+// ── POST /auth/google ───────────────────────────────────────────────────────
+
+export async function googleLogin(req: Request, res: Response) {
+  const result = await authService.googleLogin(req.body);
+  res.cookie(REFRESH_COOKIE_NAME, result.refreshToken, getRefreshCookieOptions());
+  res.json({
+    success: true,
+    data: { user: result.user, accessToken: result.accessToken },
+  });
+}
+
 // ── POST /auth/refresh ──────────────────────────────────────────────────────
 
 export async function refresh(req: Request, res: Response) {

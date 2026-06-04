@@ -23,6 +23,12 @@ const envSchema = z.object({
 
   SENTRY_DSN: z.string().optional(),
 
+  // Google Sign-In — the OAuth *Client ID* is public (it ships in the frontend
+  // bundle), so a committed default is safe; override via env if it ever rotates.
+  GOOGLE_CLIENT_ID: z
+    .string()
+    .default('46829730059-rq20ltf1a9f4e10gk6ser7k5519t7up1.apps.googleusercontent.com'),
+
   // Email — log-only when EMAIL_LOG_ONLY=true (dev default).
   // SMTP_* required only if EMAIL_LOG_ONLY is false.
   EMAIL_LOG_ONLY: z

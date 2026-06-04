@@ -14,6 +14,11 @@ export const authApi = {
     return unwrap(res);
   },
 
+  async google(input: { credential: string }): Promise<AuthResult> {
+    const res = await apiClient.post<ApiSuccess<AuthResult>>('/auth/google', input);
+    return unwrap(res);
+  },
+
   async refresh(): Promise<RefreshResult> {
     const res = await apiClient.post<ApiSuccess<RefreshResult>>('/auth/refresh');
     return unwrap(res);

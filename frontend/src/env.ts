@@ -20,6 +20,11 @@ const baseSchema = z.object({
     .min(1, 'VITE_CLOUDINARY_CLOUD_NAME is required')
     .default('quickxkart'),
   VITE_SENTRY_DSN: z.string().url().optional().or(z.literal('')),
+  // Google Sign-In Client ID — public by design (ships in the bundle), so a
+  // committed default keeps the button working without a dashboard env var.
+  VITE_GOOGLE_CLIENT_ID: z
+    .string()
+    .default('46829730059-rq20ltf1a9f4e10gk6ser7k5519t7up1.apps.googleusercontent.com'),
   VITE_ENABLE_3D: stringBool.default(true),
   VITE_ENABLE_ANALYTICS: stringBool.default(false),
   VITE_ENABLE_MSW: stringBool.default(false),

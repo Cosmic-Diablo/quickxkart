@@ -92,6 +92,20 @@ export function useLogin() {
   });
 }
 
+export function useGoogleAuth() {
+  const setAuth = useAuthStore((s) => s.setAuth);
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { credential: string }) => authApi.google(input),
+    onSuccess: ({ user, accessToken }) => {
+      setAuth(accessToken, user);
+      toast.success('Welcome', user.name);
+      queryClient.invalidateQueries({ queryKey: queryKeys.cart });
+    },
+    onError: (err) => toast.error('Google sign-in failed', getApiErrorMessage(err)),
+  });
+}
+
 export function useRegister() {
   // Registration creates an UNVERIFIED user — no access token is issued until
   // the user clicks the verification link we email them. Do NOT setAuth here;

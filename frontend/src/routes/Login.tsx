@@ -13,6 +13,7 @@ import { GlassCard } from '@/components/ui/GlassCard';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Checkbox } from '@/components/ui/Checkbox';
+import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 
 const schema = z.object({
   email: z.string().email('Please enter a valid email'),
@@ -121,6 +122,16 @@ export default function Login() {
           </header>
 
           <form ref={formRef} onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+            <div className="auth-field">
+              <GoogleSignInButton />
+              <div className="mt-4 flex items-center gap-3">
+                <span className="h-px flex-1 bg-white/10" />
+                <span className="text-xs uppercase tracking-wider text-[color:var(--color-text-secondary)]">
+                  or
+                </span>
+                <span className="h-px flex-1 bg-white/10" />
+              </div>
+            </div>
             <div className="auth-field">
               <Input
                 label="Email"

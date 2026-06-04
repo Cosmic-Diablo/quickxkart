@@ -47,6 +47,11 @@ export const forgotPasswordSchema = z.object({
   email: emailField,
 });
 
+export const googleLoginSchema = z.object({
+  // The Google ID token (a JWT) returned by Google Identity Services.
+  credential: z.string().min(10, 'Missing Google credential'),
+});
+
 export const resetPasswordSchema = z.object({
   // Opaque, single-use token delivered via the password-reset magic link.
   token: z
@@ -62,3 +67,4 @@ export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
 export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>;
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+export type GoogleLoginInput = z.infer<typeof googleLoginSchema>;

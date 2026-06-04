@@ -8,12 +8,14 @@ import {
   resendVerificationSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
+  googleLoginSchema,
 } from './auth.schema.js';
 
 const router = Router();
 
 router.post('/register', validate({ body: registerSchema }), authController.register);
 router.post('/login', validate({ body: loginSchema }), authController.login);
+router.post('/google', validate({ body: googleLoginSchema }), authController.googleLogin);
 router.post('/refresh', authController.refresh);
 router.post('/logout', authController.logout);
 

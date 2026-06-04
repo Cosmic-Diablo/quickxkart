@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
+import { OAuth2Client } from 'google-auth-library';
 import { prisma } from '../../config/db.js';
 import { env } from '../../config/env.js';
 import { signAccess, signRefresh, verifyRefresh } from '../../utils/jwt.js';
@@ -13,7 +14,10 @@ import type {
   ResendVerificationInput,
   ForgotPasswordInput,
   ResetPasswordInput,
+  GoogleLoginInput,
 } from './auth.schema.js';
+
+const googleClient = new OAuth2Client(env.GOOGLE_CLIENT_ID);
 
 const BCRYPT_COST = 12;
 const VERIFY_LINK_TTL_HOURS = 24;
@@ -140,6 +144,66 @@ export async function login(input: LoginInput) {
     where: { id: user.id },
     data: { failedLoginAttempts: 0, lockedUntil: null },
   });
+
+  const { accessToken, refreshToken } = await issueTokenPair(user.id, user.role);
+
+  return {
+    user: {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      isVerified: user.isVerified,
+    },
+    accessToken,
+    refreshToken,
+  };
+}
+
+// ── Google Sign-In ────────────────────────────────────────────────────────────
+// Verify the Google ID token, then find-or-create the user. Google-created users
+// have no password (passwordHash null) — they can only sign in via Google until
+// they set one through the forgot-password flow. The email is trusted only when
+// Google reports it verified.
+
+export async function googleLogin(input: GoogleLoginInput) {
+  let payload;
+  try {
+    const ticket = await googleClient.verifyIdToken({
+      idToken: input.credential,
+      audience: env.GOOGLE_CLIENT_ID,
+    });
+    payload = ticket.getPayload();
+  } catch {
+    throw new AppError(401, 'UNAUTHORIZED', 'Could not verify your Google sign-in');
+  }
+
+  if (!payload?.email || !payload.email_verified) {
+    throw new AppError(401, 'UNAUTHORIZED', 'Your Google account email is not verified');
+  }
+
+  const email = payload.email.toLowerCase();
+  const name = payload.name?.trim() || email.split('@')[0] || email;
+
+  let user = await prisma.user.findUnique({ where: { email } });
+
+  if (user?.isDeleted) {
+    throw new AppError(401, 'UNAUTHORIZED', 'This account is no longer active');
+  }
+
+  if (!user) {
+    // First-time Google sign-in — create the account, no password needed.
+    user = await prisma.user.create({
+      data: { email, name, passwordHash: null, isVerified: true, role: 'CUSTOMER' },
+    });
+    emailService.sendWelcome(user.email, user.name);
+  } else if (!user.isVerified) {
+    // Existing local account — Google has now verified ownership of the email.
+    user = await prisma.user.update({
+      where: { id: user.id },
+      data: { isVerified: true, failedLoginAttempts: 0, lockedUntil: null },
+    });
+  }
 
   const { accessToken, refreshToken } = await issueTokenPair(user.id, user.role);
 
