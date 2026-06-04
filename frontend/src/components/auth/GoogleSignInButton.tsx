@@ -53,7 +53,12 @@ function loadGis(): Promise<void> {
 }
 
 export function GoogleSignInButton() {
-  const ref = useRef<HTMLDivElement | null>(null);
+  // `wrapRef` measures the available width; `btnRef` is the GIS render target.
+  // We clip btnRef to a pill (`rounded-full overflow-hidden`) so the iframe's
+  // rectangular white backdrop — which peeks out at the four corners around
+  // Google's black pill on a dark theme — is masked to match our surface.
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const btnRef = useRef<HTMLDivElement | null>(null);
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const googleAuth = useGoogleAuth();
@@ -64,7 +69,7 @@ export function GoogleSignInButton() {
 
     void loadGis()
       .then(() => {
-        if (cancelled || !ref.current || !window.google) return;
+        if (cancelled || !btnRef.current || !window.google) return;
         window.google.accounts.id.initialize({
           client_id: env.VITE_GOOGLE_CLIENT_ID,
           callback: (response) => {
@@ -80,8 +85,9 @@ export function GoogleSignInButton() {
             );
           },
         });
-        const width = Math.min(400, Math.max(200, ref.current.offsetWidth || 320));
-        window.google.accounts.id.renderButton(ref.current, {
+        const avail = wrapRef.current?.offsetWidth || 320;
+        const width = Math.min(400, Math.max(240, avail));
+        window.google.accounts.id.renderButton(btnRef.current, {
           type: 'standard',
           theme: 'filled_black',
           size: 'large',
@@ -102,5 +108,13 @@ export function GoogleSignInButton() {
   }, []);
 
   if (!env.VITE_GOOGLE_CLIENT_ID) return null;
-  return <div ref={ref} className="flex justify-center" />;
+  return (
+    <div ref={wrapRef} className="flex justify-center">
+      <div
+        ref={btnRef}
+        className="overflow-hidden rounded-full"
+        style={{ colorScheme: 'dark' }}
+      />
+    </div>
+  );
 }
