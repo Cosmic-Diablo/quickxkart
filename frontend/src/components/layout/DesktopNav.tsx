@@ -14,10 +14,12 @@ const FALLBACK: Pick<Category, 'name' | 'slug'>[] = [
   { name: 'Accessories', slug: 'accessories' },
 ];
 
-/** Curated entry derived from a raw (possibly scraped) child category. */
+/** A mega-menu entry. `to` is a ready-to-use route — either a category page
+ *  (`/category/<slug>`) for real child categories, or a catalogue-scoped
+ *  search (`/search?q=…`) for the curated apparel subcategories below. */
 interface MenuLink {
   name: string;
-  slug: string;
+  to: string;
 }
 
 // Navigation artefacts that leak in from the scraped taxonomy — never real
@@ -67,7 +69,7 @@ function curateChildren(children: Category[], limit: number): MenuLink[] {
     const key = name.toLowerCase();
     if (name.length < 2 || JUNK_NAMES.has(key) || seen.has(key)) continue;
     seen.add(key);
-    out.push({ name, slug: child.slug });
+    out.push({ name, to: `/category/${child.slug}` });
     if (out.length >= limit) break;
   }
 
@@ -85,6 +87,57 @@ function intoColumns<T>(items: T[], cols: number): T[][] {
 }
 
 const MAX_MENU_ITEMS = 16; // a mega-menu curates; it never dumps the full tree.
+
+/**
+ * Curated subcategories for the apparel top-levels (Men / Women / Kids).
+ *
+ * Jewelry / Bags / Accessories arrive with real child categories in the scraped
+ * taxonomy, so their menus are data-driven (see `curateChildren`). The apparel
+ * verticals, by contrast, are each imported as a single flat category with no
+ * children. The product catalogue is owned and continuously written by the live
+ * VPS scraper, so instead of mutating the source we curate these subcategories
+ * at the view layer and route each to a catalogue-scoped FULLTEXT search
+ * (`/search?q=…`) — every query below is verified against live inventory. The
+ * top-level "Shop all <name>" link still lands on the full `/category/<slug>`
+ * page, which rolls up the whole vertical.
+ */
+const searchLink = (name: string, q: string): MenuLink => ({
+  name,
+  to: `/search?q=${encodeURIComponent(q)}`,
+});
+
+const CURATED_SUBMENUS: Record<string, MenuLink[]> = {
+  women: [
+    searchLink('Maxi Dresses', 'maxi dress'),
+    searchLink('Midi Dresses', 'midi dress'),
+    searchLink('Floral Dresses', 'floral dress'),
+    searchLink('Evening Dresses', 'evening dress'),
+    searchLink('Party Dresses', 'party dress'),
+    searchLink('Bodycon Dresses', 'bodycon dress'),
+    searchLink('Strap Dresses', 'strap dress'),
+    searchLink('Bohemian Dresses', 'bohemian dress'),
+  ],
+  men: [
+    searchLink('Hoodies', 'men hoodie'),
+    searchLink('Sweatshirts', 'men sweatshirt'),
+    searchLink('Sweaters', 'men sweater'),
+    searchLink('Pullovers', 'men pullover'),
+    searchLink('Zip-Ups', 'men zipper'),
+    searchLink('Tracksuits', 'men sports suit'),
+    searchLink('Jackets', 'men jacket'),
+    searchLink('Streetwear', 'men streetwear'),
+  ],
+  kids: [
+    searchLink('Boys Sets', 'boys clothing set'),
+    searchLink('Girls Dresses', 'girls dress'),
+    searchLink('Pants & Trousers', 'children pants'),
+    searchLink('Boys Shirts', 'boys shirt'),
+    searchLink('Sweaters', 'children sweater'),
+    searchLink('Boys Suits', 'boys suit'),
+    searchLink('Shorts', 'boys shorts'),
+    searchLink('Baby Clothing', 'baby clothing'),
+  ],
+};
 
 /**
  * Desktop primary nav (PRD §8.1) — data-driven from the live category tree.
@@ -108,7 +161,10 @@ export function DesktopNav() {
   return (
     <ul className="hidden items-center gap-1 md:flex">
       {tops.map((cat) => {
-        const links = curateChildren(cat.children ?? [], MAX_MENU_ITEMS);
+        // Apparel verticals use a hand-curated, search-backed menu; everything
+        // else is data-driven from the live (scraped) category tree.
+        const links =
+          CURATED_SUBMENUS[cat.slug] ?? curateChildren(cat.children ?? [], MAX_MENU_ITEMS);
         const hasChildren = links.length > 0;
         const to = `/category/${cat.slug}`;
 
@@ -175,9 +231,9 @@ export function DesktopNav() {
                     {columns.map((column, i) => (
                       <ul key={i} className="w-[184px] space-y-0.5">
                         {column.map((child) => (
-                          <li key={child.slug}>
+                          <li key={child.to}>
                             <Link
-                              to={`/category/${child.slug}`}
+                              to={child.to}
                               role="menuitem"
                               title={child.name}
                               className="group/item flex items-center justify-between gap-2 rounded-md px-3 py-2 text-[13px] text-[color:var(--color-text-secondary)] transition-colors hover:bg-white/[0.05] hover:text-white"
