@@ -46,10 +46,13 @@ export const authApi = {
   },
 
   async resetPassword(input: {
-    email: string;
-    otp: string;
+    token: string;
     newPassword: string;
-  }): Promise<void> {
-    await apiClient.post('/auth/reset-password', input);
+  }): Promise<{ reset: boolean; email: string }> {
+    const res = await apiClient.post<ApiSuccess<{ reset: boolean; email: string }>>(
+      '/auth/reset-password',
+      input,
+    );
+    return unwrap(res);
   },
 };

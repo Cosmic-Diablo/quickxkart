@@ -3,7 +3,6 @@ import crypto from 'crypto';
 import { prisma } from '../../config/db.js';
 import { env } from '../../config/env.js';
 import { signAccess, signRefresh, verifyRefresh } from '../../utils/jwt.js';
-import { safeCompare } from '../../utils/tokenCompare.js';
 import { AppError } from '../../middleware/errorHandler.js';
 import { logger } from '../../config/logger.js';
 import { emailService } from '../../services/email/email.service.js';
@@ -17,20 +16,10 @@ import type {
 } from './auth.schema.js';
 
 const BCRYPT_COST = 12;
-const OTP_TTL_MINUTES = 10;
 const VERIFY_LINK_TTL_HOURS = 24;
+const RESET_LINK_TTL_MINUTES = 60;
 const MAX_FAILED_LOGINS = 5;
 const LOCKOUT_MINUTES = 15;
-
-function generateOtp(): string {
-  // 6 digits, cryptographically random
-  const n = crypto.randomInt(0, 1_000_000);
-  return n.toString().padStart(6, '0');
-}
-
-function otpExpiry(): Date {
-  return new Date(Date.now() + OTP_TTL_MINUTES * 60 * 1000);
-}
 
 // ── Email-verification magic link ─────────────────────────────────────────────
 // We email a high-entropy token (64 hex chars) inside a link instead of a typed
@@ -54,6 +43,21 @@ function buildVerifyUrl(token: string, email: string): string {
   const base = env.CLIENT_URL.replace(/\/+$/, '');
   const params = new URLSearchParams({ token, email });
   return `${base}/verify-email?${params.toString()}`;
+}
+
+// ── Password-reset magic link ─────────────────────────────────────────────────
+// Same pattern as the verify link: email a high-entropy token, store only its
+// SHA-256 hash (in resetPasswordOtp), and let the user pick a new password after
+// clicking through. No typed code, no schema change.
+
+function resetLinkExpiry(): Date {
+  return new Date(Date.now() + RESET_LINK_TTL_MINUTES * 60 * 1000);
+}
+
+function buildResetUrl(token: string, email: string): string {
+  const base = env.CLIENT_URL.replace(/\/+$/, '');
+  const params = new URLSearchParams({ token, email });
+  return `${base}/reset-password?${params.toString()}`;
 }
 
 // ── Register ────────────────────────────────────────────────────────────────
@@ -209,29 +213,38 @@ export async function forgotPassword(input: ForgotPasswordInput) {
   // Silent if no such user — prevents enumeration
   if (!user || user.isDeleted) return { sent: true };
 
-  const otp = generateOtp();
+  // High-entropy magic-link token; only its SHA-256 hash is persisted.
+  const token = generateVerifyToken();
   await prisma.user.update({
     where: { id: user.id },
-    data: { resetPasswordOtp: otp, resetPasswordOtpExpiry: otpExpiry() },
+    data: { resetPasswordOtp: hashToken(token), resetPasswordOtpExpiry: resetLinkExpiry() },
   });
-  emailService.sendResetPassword(user.email, user.name, otp);
+  emailService.sendResetPassword(user.email, user.name, buildResetUrl(token, user.email));
   return { sent: true };
 }
 
 // ── Reset Password ──────────────────────────────────────────────────────────
 
 export async function resetPassword(input: ResetPasswordInput) {
-  const user = await prisma.user.findUnique({ where: { email: input.email } });
-  if (!user || !user.resetPasswordOtp || !user.resetPasswordOtpExpiry || user.isDeleted) {
-    throw new AppError(400, 'INVALID_OTP', 'Invalid or expired reset code');
+  // Look the user up by the token's hash — the raw token never touches the DB.
+  const user = await prisma.user.findFirst({
+    where: { resetPasswordOtp: hashToken(input.token) },
+  });
+
+  if (!user || !user.resetPasswordOtpExpiry || user.isDeleted) {
+    throw new AppError(
+      400,
+      'INVALID_TOKEN',
+      'This reset link is invalid or has already been used.',
+    );
   }
 
   if (user.resetPasswordOtpExpiry < new Date()) {
-    throw new AppError(400, 'INVALID_OTP', 'Invalid or expired reset code');
-  }
-
-  if (!safeCompare(user.resetPasswordOtp, input.otp)) {
-    throw new AppError(400, 'INVALID_OTP', 'Invalid or expired reset code');
+    throw new AppError(
+      400,
+      'TOKEN_EXPIRED',
+      'This reset link has expired. Request a fresh one to continue.',
+    );
   }
 
   const passwordHash = await bcrypt.hash(input.newPassword, BCRYPT_COST);
@@ -254,7 +267,8 @@ export async function resetPassword(input: ResetPasswordInput) {
     }),
   ]);
 
-  return { reset: true };
+  // Return the email so the client can prefill the sign-in form.
+  return { reset: true, email: user.email };
 }
 
 // ── Refresh Token ───────────────────────────────────────────────────────────

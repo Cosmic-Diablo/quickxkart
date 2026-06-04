@@ -80,8 +80,8 @@ export const emailService = {
     void dispatch(to, verifyEmailTemplate(name, verifyUrl));
   },
 
-  sendResetPassword(to: string, name: string, otp: string) {
-    void dispatch(to, resetPasswordTemplate(name, otp));
+  sendResetPassword(to: string, name: string, resetUrl: string) {
+    void dispatch(to, resetPasswordTemplate(name, resetUrl));
   },
 
   sendOrderPlaced(to: string, data: OrderPlacedData) {

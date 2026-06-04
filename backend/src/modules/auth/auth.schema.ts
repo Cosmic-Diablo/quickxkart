@@ -10,7 +10,6 @@ const passwordPolicy = z
   );
 
 const emailField = z.string().email('Invalid email address').toLowerCase().trim();
-const otpField = z.string().regex(/^\d{6}$/, 'OTP must be 6 digits');
 
 export const registerSchema = z.object({
   email: emailField,
@@ -49,8 +48,11 @@ export const forgotPasswordSchema = z.object({
 });
 
 export const resetPasswordSchema = z.object({
-  email: emailField,
-  otp: otpField,
+  // Opaque, single-use token delivered via the password-reset magic link.
+  token: z
+    .string()
+    .trim()
+    .regex(/^[a-f0-9]{32,128}$/i, 'Invalid reset token'),
   newPassword: passwordPolicy,
 });
 

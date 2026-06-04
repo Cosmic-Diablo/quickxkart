@@ -17,6 +17,8 @@ const Search = lazy(() => import('./routes/Search'));
 const Login = lazy(() => import('./routes/Login'));
 const Register = lazy(() => import('./routes/Register'));
 const VerifyEmail = lazy(() => import('./routes/VerifyEmail'));
+const ForgotPassword = lazy(() => import('./routes/ForgotPassword'));
+const ResetPassword = lazy(() => import('./routes/ResetPassword'));
 
 const RequireAuth = lazy(() => import('./routes/RequireAuth'));
 const Cart = lazy(() => import('./routes/Cart'));
@@ -145,6 +147,8 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/verify-email" element={<VerifyEmail />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
 
           {/* Info pages */}
           <Route path="/about" element={<About />} />

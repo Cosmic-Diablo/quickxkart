@@ -5,7 +5,7 @@ import { usersApi } from '@/api/users.api';
 import { useAuthStore, hasSessionHint } from '@/store/authStore';
 import { toast } from '@/store/uiStore';
 import { queryKeys } from './queryKeys';
-import { getApiErrorMessage } from '@/api/client';
+import { getApiErrorMessage, getApiErrorCode } from '@/api/client';
 import type { LoginInput, RegisterInput } from '@/types/auth';
 
 /**
@@ -76,7 +76,19 @@ export function useLogin() {
       toast.success('Welcome back', user.name);
       queryClient.invalidateQueries({ queryKey: queryKeys.cart });
     },
-    onError: (err) => toast.error('Login failed', getApiErrorMessage(err)),
+    onError: (err) => {
+      // A locked account is account-wide (not device/location specific) and the
+      // backend message includes a raw UTC timestamp. Surface a clear, actionable
+      // message instead so it doesn't read like a "device/location" restriction.
+      if (getApiErrorCode(err) === 'ACCOUNT_LOCKED') {
+        toast.error(
+          'Too many attempts',
+          'This account is temporarily locked after several wrong passwords. Wait a few minutes, or use "Forgot?" to reset your password — that also unlocks it.',
+        );
+        return;
+      }
+      toast.error('Login failed', getApiErrorMessage(err));
+    },
   });
 }
 
@@ -105,6 +117,23 @@ export function useResendVerification() {
     mutationFn: (input: { email: string }) => authApi.resendVerification(input),
     onSuccess: () => toast.success('Code sent', 'Check your inbox for a fresh code'),
     onError: (err) => toast.error('Could not resend', getApiErrorMessage(err)),
+  });
+}
+
+export function useForgotPassword() {
+  // Always resolves to a generic "sent" — the backend is intentionally silent
+  // about whether the email exists, so we never reveal account existence here.
+  return useMutation({
+    mutationFn: (input: { email: string }) => authApi.forgotPassword(input),
+    onError: (err) => toast.error('Could not send reset link', getApiErrorMessage(err)),
+  });
+}
+
+export function useResetPassword() {
+  return useMutation({
+    mutationFn: (input: { token: string; newPassword: string }) =>
+      authApi.resetPassword(input),
+    onError: (err) => toast.error('Reset failed', getApiErrorMessage(err)),
   });
 }
 
