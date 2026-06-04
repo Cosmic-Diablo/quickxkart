@@ -12,6 +12,10 @@ import type { ProductFilters as ProductFiltersType } from '@/types/api';
 function paramsToFilters(params: URLSearchParams, categoryId?: number): ProductFiltersType {
   const filters: ProductFiltersType = {};
   if (categoryId) filters.categoryId = categoryId;
+  // Curated subcategory refinement (e.g. /category/men?q=hoodie). `label` is a
+  // display-only param (handled in the component) and intentionally NOT a filter.
+  const q = params.get('q');
+  if (q) filters.q = q;
   const minPrice = params.get('minPrice');
   if (minPrice) filters.minPrice = Number(minPrice);
   const maxPrice = params.get('maxPrice');
@@ -32,6 +36,11 @@ export default function CategoryPage() {
   const openQuickView = useUIStore((s) => s.openQuickView);
   const { data: category, isLoading: catLoading } = useCategory(slug);
 
+  // Curated subcategories pass a human label (e.g. "Hoodies") so the page reads
+  // as a real subcategory — title is the label, the parent category is the eyebrow.
+  const label = params.get('label') ?? undefined;
+  const displayTitle = label ?? category?.name ?? slug;
+
   const filters = useMemo(
     () => paramsToFilters(params, category?.id),
     [params, category?.id]
@@ -50,12 +59,12 @@ export default function CategoryPage() {
   // cleaner, more premium look.
   const heroOg = cloudinaryUrl(category?.imageUrl, { width: 1200, crop: 'fill' });
 
-  const seoTitle = category?.name
-    ? `${category.name} — Shop Online`
+  const seoTitle = displayTitle
+    ? `${displayTitle} — Shop Online`
     : 'Category';
   const seoDescription = category?.description
     ? category.description.slice(0, 160)
-    : `Shop ${category?.name ?? slug ?? 'fashion'} at QuickXKart — premium Indian fashion with COD, free returns and same-day dispatch.`;
+    : `Shop ${displayTitle ?? 'fashion'} at QuickXKart — premium Indian fashion with COD, free returns and same-day dispatch.`;
 
   const breadcrumbSchema: Record<string, unknown> = {
     '@type': 'BreadcrumbList',
@@ -67,6 +76,17 @@ export default function CategoryPage() {
         name: category?.name ?? slug ?? 'Category',
         item: `${seoUtils.siteUrl}/category/${slug ?? ''}`,
       },
+      // Third crumb only when viewing a curated subcategory refinement.
+      ...(label
+        ? [
+            {
+              '@type': 'ListItem',
+              position: 3,
+              name: label,
+              item: `${seoUtils.siteUrl}/category/${slug ?? ''}?q=${encodeURIComponent(params.get('q') ?? '')}`,
+            },
+          ]
+        : []),
     ],
   };
   const collectionSchema: Record<string, unknown> = {
@@ -150,11 +170,14 @@ export default function CategoryPage() {
         />
 
         <div className="container-q relative z-10 flex min-h-[320px] flex-col justify-center py-16">
-          <p className="text-label-mono text-[color:var(--color-gold-light)]">Category</p>
+          <p className="text-label-mono text-[color:var(--color-gold-light)]">
+            {label ? category?.name ?? 'Category' : 'Category'}
+          </p>
           <h1 className="mt-3 font-[family-name:var(--font-display)] text-5xl uppercase tracking-tight text-white md:text-7xl">
-            {catLoading ? 'Loading...' : category?.name ?? slug}
+            {catLoading ? 'Loading...' : displayTitle}
           </h1>
-          {category?.description && (
+          {/* Parent-category blurb is only meaningful on the full category page. */}
+          {!label && category?.description && (
             <p className="mt-4 max-w-[720px] text-[color:var(--color-text-secondary)]">
               {category.description}
             </p>

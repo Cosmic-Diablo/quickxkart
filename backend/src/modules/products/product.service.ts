@@ -43,6 +43,22 @@ export async function listProducts(query: ProductListQuery) {
       some: { color: { contains: query.color }, status: 'ACTIVE' },
     };
   }
+  // Keyword refinement within the (already category-scoped) result set. Each
+  // whitespace term must match name/tags/description (AND across terms, OR
+  // across columns) — mirrors the storefront search so a flat category can be
+  // sliced into curated sub-segments (e.g. Men → Hoodies) without child rows.
+  if (query.q) {
+    const terms = query.q.split(/\s+/).filter(Boolean).slice(0, 6);
+    if (terms.length) {
+      where.AND = terms.map((t) => ({
+        OR: [
+          { name: { contains: t } },
+          { tags: { contains: t } },
+          { description: { contains: t } },
+        ],
+      }));
+    }
+  }
 
   // Sort
   let orderBy: Prisma.ProductOrderByWithRelationInput;
