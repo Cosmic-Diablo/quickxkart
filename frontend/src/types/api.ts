@@ -35,6 +35,8 @@ export interface ProductFilters {
   limit?: number;
   categoryId?: number;
   categorySlug?: string;
+  /** Keyword refinement applied within the category scope (curated subcategories). */
+  q?: string;
   minPrice?: number; // paise
   maxPrice?: number; // paise
   size?: string[];

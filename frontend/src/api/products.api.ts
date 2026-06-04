@@ -13,6 +13,7 @@ function toQuery(filters: ProductFilters): Record<string, string | number | bool
   if (filters.limit !== undefined) out.limit = filters.limit;
   if (filters.categoryId !== undefined) out.categoryId = filters.categoryId;
   if (filters.categorySlug) out.categorySlug = filters.categorySlug;
+  if (filters.q) out.q = filters.q;
   if (filters.minPrice !== undefined) out.minPrice = filters.minPrice;
   if (filters.maxPrice !== undefined) out.maxPrice = filters.maxPrice;
   if (filters.size?.length) out.size = filters.size.join(',');

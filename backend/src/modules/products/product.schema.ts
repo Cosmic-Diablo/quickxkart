@@ -31,6 +31,11 @@ export const productListQuerySchema = z.object({
   color: z.string().optional(),
   sort: z.enum(['price_asc', 'price_desc', 'newest', 'featured']).optional().default('newest'),
   brand: z.string().optional(),
+  // Optional keyword refinement, applied WITHIN the category scope. Powers the
+  // curated apparel subcategories (e.g. /category/men?q=hoodie). Matched against
+  // name/tags/description so a flat category can be browsed by sub-segment
+  // without needing dedicated child-category rows.
+  q: z.string().trim().min(1).max(100).optional(),
 });
 
 export const searchQuerySchema = z.object({

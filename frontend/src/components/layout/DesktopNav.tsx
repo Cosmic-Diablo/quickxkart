@@ -94,48 +94,45 @@ const MAX_MENU_ITEMS = 16; // a mega-menu curates; it never dumps the full tree.
  * Jewelry / Bags / Accessories arrive with real child categories in the scraped
  * taxonomy, so their menus are data-driven (see `curateChildren`). The apparel
  * verticals, by contrast, are each imported as a single flat category with no
- * children. The product catalogue is owned and continuously written by the live
- * VPS scraper, so instead of mutating the source we curate these subcategories
- * at the view layer and route each to a catalogue-scoped FULLTEXT search
- * (`/search?q=…`) — every query below is verified against live inventory. The
- * top-level "Shop all <name>" link still lands on the full `/category/<slug>`
- * page, which rolls up the whole vertical.
+ * children. The catalogue DB is owned and continuously written by the live VPS
+ * scraper, so instead of mutating the source we slice each vertical at the view
+ * layer: every link lands on the REAL category page scoped by a keyword
+ * (`/category/<slug>?q=…`), which gives the identical hero + filter sidebar +
+ * grid experience as Jewelry/Bags, and passes a `label` so the page titles
+ * itself as the subcategory. Each keyword is verified against live, *category-
+ * scoped* inventory (the scraped taxonomy is leaky, so a global search count is
+ * not a reliable proxy). "Shop all <name>" still rolls up the whole vertical.
  */
-const searchLink = (name: string, q: string): MenuLink => ({
+const catLink = (slug: string, name: string, q: string): MenuLink => ({
   name,
-  to: `/search?q=${encodeURIComponent(q)}`,
+  to: `/category/${slug}?q=${encodeURIComponent(q)}&label=${encodeURIComponent(name)}`,
 });
 
 const CURATED_SUBMENUS: Record<string, MenuLink[]> = {
   women: [
-    searchLink('Maxi Dresses', 'maxi dress'),
-    searchLink('Midi Dresses', 'midi dress'),
-    searchLink('Floral Dresses', 'floral dress'),
-    searchLink('Evening Dresses', 'evening dress'),
-    searchLink('Party Dresses', 'party dress'),
-    searchLink('Bodycon Dresses', 'bodycon dress'),
-    searchLink('Strap Dresses', 'strap dress'),
-    searchLink('Bohemian Dresses', 'bohemian dress'),
+    catLink('women', 'Maxi Dresses', 'maxi'),
+    catLink('women', 'Midi Dresses', 'midi'),
+    catLink('women', 'Floral Dresses', 'floral'),
+    catLink('women', 'Evening Dresses', 'evening'),
+    catLink('women', 'Party Dresses', 'party'),
+    catLink('women', 'Bodycon Dresses', 'bodycon'),
+    catLink('women', 'Strap Dresses', 'strap'),
+    catLink('women', 'Sleeveless Dresses', 'sleeveless'),
   ],
   men: [
-    searchLink('Hoodies', 'men hoodie'),
-    searchLink('Sweatshirts', 'men sweatshirt'),
-    searchLink('Sweaters', 'men sweater'),
-    searchLink('Pullovers', 'men pullover'),
-    searchLink('Zip-Ups', 'men zipper'),
-    searchLink('Tracksuits', 'men sports suit'),
-    searchLink('Jackets', 'men jacket'),
-    searchLink('Streetwear', 'men streetwear'),
+    catLink('men', 'Hoodies', 'hoodie'),
+    catLink('men', 'T-Shirts', 't-shirt'),
+    catLink('men', 'Sweatshirts', 'sweatshirt'),
+    catLink('men', 'Zip-Ups', 'zipper'),
+    catLink('men', 'Long Sleeve', 'long sleeve'),
+    catLink('men', 'Streetwear', 'streetwear'),
   ],
   kids: [
-    searchLink('Boys Sets', 'boys clothing set'),
-    searchLink('Girls Dresses', 'girls dress'),
-    searchLink('Pants & Trousers', 'children pants'),
-    searchLink('Boys Shirts', 'boys shirt'),
-    searchLink('Sweaters', 'children sweater'),
-    searchLink('Boys Suits', 'boys suit'),
-    searchLink('Shorts', 'boys shorts'),
-    searchLink('Baby Clothing', 'baby clothing'),
+    catLink('kids', 'Boys', 'boys'),
+    catLink('kids', 'Girls', 'girls'),
+    catLink('kids', 'Clothing Sets', 'clothing set'),
+    catLink('kids', 'Dresses', 'dress'),
+    catLink('kids', 'Cartoon Prints', 'cartoon'),
   ],
 };
 
@@ -169,8 +166,9 @@ export function DesktopNav() {
         const to = `/category/${cat.slug}`;
 
         // Balance into 1–2 fixed-width columns so a centered panel never clips
-        // the viewport edge under the right-most triggers.
-        const colCount = links.length > 6 ? 2 : 1;
+        // the viewport edge under the right-most triggers. 5+ items split into
+        // two columns so curated apparel menus read like the jewellery panel.
+        const colCount = links.length >= 5 ? 2 : 1;
         const columns = intoColumns(links, colCount);
 
         return (
