@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useCategories } from '@/hooks/useProducts';
 import { useUIStore } from '@/store/uiStore';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { Select } from '@/components/ui/Select';
 import { cn } from '@/lib/cn';
+import { getSubcategoryLinks, isMenuLinkActive } from '@/lib/categoryMenu';
 import { formatINR } from '@/lib/formatters';
 import type { Category } from '@/types/product';
 
@@ -42,20 +43,37 @@ interface ProductFiltersProps {
   variant?: 'sidebar' | 'inline';
 }
 
-function CategoryNode({
-  node,
-  selectedSlug,
-  onSelect,
-  depth = 0,
-}: {
-  node: Category;
-  selectedSlug: string | null;
-  onSelect: (slug: string | null) => void;
-  depth?: number;
-}) {
-  const [open, setOpen] = useState(depth === 0);
-  const isSelected = selectedSlug === node.slug;
-  const hasChildren = node.children && node.children.length > 0;
+/**
+ * One top-level category in the filter sidebar, with its curated subcategories.
+ *
+ * Subcategories come from the SAME source as the mega-menu (`getSubcategoryLinks`)
+ * so the two never drift: apparel verticals (Men/Women/Kids) get hand-curated,
+ * keyword-scoped links (`/category/<slug>?q=…`); Jewelry/Bags/Accessories get
+ * their sanitised real children. This is why apparel now shows subcategories in
+ * the sidebar where before only Jewelry (which had real DB children) did.
+ */
+function CategoryNode({ category }: { category: Category }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { slug: routeSlug } = useParams<{ slug: string }>();
+  const [params] = useSearchParams();
+
+  const subLinks = useMemo(() => getSubcategoryLinks(category), [category]);
+  const hasChildren = subLinks.length > 0;
+
+  const currentQ = params.get('q');
+  const onThisCategory = routeSlug === category.slug;
+  // The parent is highlighted only on its own "Shop all" view (no keyword
+  // refinement) — when a subcategory is active, the parent is not.
+  const isParentActive = onThisCategory && !currentQ;
+
+  // Auto-expand the branch we're browsing; keep others collapsed so the list
+  // stays scannable. Re-opens if navigation lands here from elsewhere (e.g. the
+  // mega-menu) without forcing a user's manual toggle shut.
+  const [open, setOpen] = useState(onThisCategory);
+  useEffect(() => {
+    if (onThisCategory) setOpen(true);
+  }, [onThisCategory]);
 
   return (
     <li className="text-[14px]">
@@ -65,6 +83,7 @@ function CategoryNode({
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-label={open ? 'Collapse' : 'Expand'}
+            aria-expanded={open}
             className="flex h-5 w-5 items-center justify-center text-[color:var(--color-text-muted)] hover:text-white"
           >
             <svg
@@ -87,28 +106,39 @@ function CategoryNode({
         )}
         <button
           type="button"
-          onClick={() => onSelect(isSelected ? null : node.slug)}
+          onClick={() => navigate(`/category/${category.slug}`)}
+          aria-current={isParentActive ? 'page' : undefined}
           className={cn(
             'flex-1 truncate py-1.5 text-left transition-colors',
-            isSelected
+            isParentActive
               ? 'text-[color:var(--color-brand-magenta-light)]'
               : 'text-[color:var(--color-text-secondary)] hover:text-white'
           )}
         >
-          {node.name}
+          {category.name}
         </button>
       </div>
       {hasChildren && open && (
         <ul className="ml-4 mt-1 flex flex-col gap-1 border-l border-white/[0.06] pl-3">
-          {node.children!.map((child) => (
-            <CategoryNode
-              key={child.id}
-              node={child}
-              selectedSlug={selectedSlug}
-              onSelect={onSelect}
-              depth={depth + 1}
-            />
-          ))}
+          {subLinks.map((link) => {
+            const active = isMenuLinkActive(link.to, location.pathname, currentQ);
+            return (
+              <li key={link.to}>
+                <Link
+                  to={link.to}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'block truncate py-1.5 transition-colors',
+                    active
+                      ? 'text-[color:var(--color-brand-magenta-light)]'
+                      : 'text-[color:var(--color-text-secondary)] hover:text-white'
+                  )}
+                >
+                  {link.name}
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       )}
     </li>
@@ -118,12 +148,7 @@ function CategoryNode({
 function FiltersBody() {
   const { data: categories } = useCategories();
   const [params, setParams] = useSearchParams();
-  const navigate = useNavigate();
-  // Category selection is route-based (/category/<slug>), not a query param, so
-  // the active state follows the current category page.
-  const { slug: routeSlug } = useParams<{ slug: string }>();
 
-  const selectedCategory = routeSlug ?? null;
   const selectedSizes = useMemo(() => params.getAll('size'), [params]);
   const selectedColors = useMemo(() => params.getAll('color'), [params]);
   const minPriceStr = params.get('minPrice');
@@ -194,14 +219,7 @@ function FiltersBody() {
         <h3 className="text-label-mono text-[color:var(--color-text-muted)]">Category</h3>
         <ul className="flex flex-col gap-1">
           {categories?.map((cat) => (
-            <CategoryNode
-              key={cat.id}
-              node={cat}
-              selectedSlug={selectedCategory}
-              onSelect={(slug) => {
-                if (slug) navigate(`/category/${slug}`);
-              }}
-            />
+            <CategoryNode key={cat.id} category={cat} />
           ))}
         </ul>
       </section>
