@@ -1,6 +1,7 @@
 import { NavLink, Link } from 'react-router-dom';
 import { useCategories } from '@/hooks/useProducts';
 import { cn } from '@/lib/cn';
+import { getSubcategoryLinks } from '@/lib/categoryMenu';
 import type { Category } from '@/types/product';
 
 // Curated fallback shown before the category tree loads (or if the API is down),
@@ -14,68 +15,6 @@ const FALLBACK: Pick<Category, 'name' | 'slug'>[] = [
   { name: 'Accessories', slug: 'accessories' },
 ];
 
-/** A mega-menu entry. `to` is a ready-to-use route — either a category page
- *  (`/category/<slug>`) for real child categories, or a catalogue-scoped
- *  search (`/search?q=…`) for the curated apparel subcategories below. */
-interface MenuLink {
-  name: string;
-  to: string;
-}
-
-// Navigation artefacts that leak in from the scraped taxonomy — never real
-// subcategories, so they're dropped from the mega-menu (matched on the cleaned,
-// lower-cased name). The DB is owned by the live scraper, so we sanitise at the
-// view layer instead of mutating the source.
-const JUNK_NAMES = new Set([
-  'more',
-  'shop by',
-  'shop all',
-  'customer stories',
-  'customer reviews',
-  'worry-free purchase',
-  'gifts guide for him',
-  'gifts guide for her',
-  'wholesale jewelry china',
-  'new arrivals',
-  'best sellers',
-]);
-
-/**
- * Strip scrape noise from a category label:
- *   - glued product counts:  "Teardrop Earrings11k+ products" → "Teardrop Earrings"
- *   - trailing chevrons:      "Candy Bead Jewelry>"            → "Candy Bead Jewelry"
- *   - collapsed whitespace
- */
-function cleanCategoryName(raw: string): string {
-  return (raw ?? '')
-    .replace(/\s*\d[\d,]*\s*k?\s*\+?\s*products?\b.*$/i, '')
-    .replace(/[>›»\-\s]+$/g, '')
-    .replace(/\s{2,}/g, ' ')
-    .trim();
-}
-
-/**
- * Sanitise + de-duplicate + cap a category's children for the mega-menu.
- * Returns at most `limit` clean, distinct links in the source sort order
- * (which already surfaces the canonical top subcategories first).
- */
-function curateChildren(children: Category[], limit: number): MenuLink[] {
-  const seen = new Set<string>();
-  const out: MenuLink[] = [];
-
-  for (const child of children) {
-    if (child.isActive === false || !child.slug) continue;
-    const name = cleanCategoryName(child.name);
-    const key = name.toLowerCase();
-    if (name.length < 2 || JUNK_NAMES.has(key) || seen.has(key)) continue;
-    seen.add(key);
-    out.push({ name, to: `/category/${child.slug}` });
-    if (out.length >= limit) break;
-  }
-
-  return out;
-}
-
 /** Split a flat list into `cols` balanced columns, preserving order top-to-bottom. */
 function intoColumns<T>(items: T[], cols: number): T[][] {
   const perCol = Math.ceil(items.length / cols);
@@ -85,56 +24,6 @@ function intoColumns<T>(items: T[], cols: number): T[][] {
   }
   return columns;
 }
-
-const MAX_MENU_ITEMS = 16; // a mega-menu curates; it never dumps the full tree.
-
-/**
- * Curated subcategories for the apparel top-levels (Men / Women / Kids).
- *
- * Jewelry / Bags / Accessories arrive with real child categories in the scraped
- * taxonomy, so their menus are data-driven (see `curateChildren`). The apparel
- * verticals, by contrast, are each imported as a single flat category with no
- * children. The catalogue DB is owned and continuously written by the live VPS
- * scraper, so instead of mutating the source we slice each vertical at the view
- * layer: every link lands on the REAL category page scoped by a keyword
- * (`/category/<slug>?q=…`), which gives the identical hero + filter sidebar +
- * grid experience as Jewelry/Bags, and passes a `label` so the page titles
- * itself as the subcategory. Each keyword is verified against live, *category-
- * scoped* inventory (the scraped taxonomy is leaky, so a global search count is
- * not a reliable proxy). "Shop all <name>" still rolls up the whole vertical.
- */
-const catLink = (slug: string, name: string, q: string): MenuLink => ({
-  name,
-  to: `/category/${slug}?q=${encodeURIComponent(q)}&label=${encodeURIComponent(name)}`,
-});
-
-const CURATED_SUBMENUS: Record<string, MenuLink[]> = {
-  women: [
-    catLink('women', 'Maxi Dresses', 'maxi'),
-    catLink('women', 'Midi Dresses', 'midi'),
-    catLink('women', 'Floral Dresses', 'floral'),
-    catLink('women', 'Evening Dresses', 'evening'),
-    catLink('women', 'Party Dresses', 'party'),
-    catLink('women', 'Bodycon Dresses', 'bodycon'),
-    catLink('women', 'Strap Dresses', 'strap'),
-    catLink('women', 'Sleeveless Dresses', 'sleeveless'),
-  ],
-  men: [
-    catLink('men', 'Hoodies', 'hoodie'),
-    catLink('men', 'T-Shirts', 't-shirt'),
-    catLink('men', 'Sweatshirts', 'sweatshirt'),
-    catLink('men', 'Zip-Ups', 'zipper'),
-    catLink('men', 'Long Sleeve', 'long sleeve'),
-    catLink('men', 'Streetwear', 'streetwear'),
-  ],
-  kids: [
-    catLink('kids', 'Boys', 'boys'),
-    catLink('kids', 'Girls', 'girls'),
-    catLink('kids', 'Clothing Sets', 'clothing set'),
-    catLink('kids', 'Dresses', 'dress'),
-    catLink('kids', 'Cartoon Prints', 'cartoon'),
-  ],
-};
 
 /**
  * Desktop primary nav (PRD §8.1) — data-driven from the live category tree.
@@ -159,9 +48,9 @@ export function DesktopNav() {
     <ul className="hidden items-center gap-1 md:flex">
       {tops.map((cat) => {
         // Apparel verticals use a hand-curated, search-backed menu; everything
-        // else is data-driven from the live (scraped) category tree.
-        const links =
-          CURATED_SUBMENUS[cat.slug] ?? curateChildren(cat.children ?? [], MAX_MENU_ITEMS);
+        // else is data-driven from the live (scraped) category tree. Shared with
+        // the filter sidebar so both stay in sync.
+        const links = getSubcategoryLinks(cat);
         const hasChildren = links.length > 0;
         const to = `/category/${cat.slug}`;
 
