@@ -417,9 +417,14 @@ async function issueTokenPair(userId: number, role: string) {
   const expiresAt = new Date();
   expiresAt.setDate(expiresAt.getDate() + 7);
 
+  // Unique placeholder: tokenHash is @unique, so a row interrupted between this
+  // create and the update below (deploy/restart mid-request, a thrown error, or
+  // two concurrent logins) must NOT be able to collide with a future login. A
+  // fixed literal like 'pending' would poison the table permanently and break
+  // every subsequent login with a P2002 unique-constraint error.
   const tokenRecord = await prisma.refreshToken.create({
     data: {
-      tokenHash: 'pending',
+      tokenHash: `pending:${crypto.randomUUID()}`,
       userId,
       expiresAt,
     },
